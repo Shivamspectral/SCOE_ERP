@@ -442,25 +442,26 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
           {uniqueNavigationGroups.map((group) => {
             const groupActive = group.items.some(isItemActive);
             const GroupIcon = group.items[0]?.icon || LayoutDashboard;
+            const directDashboardGroup = group.title === "Executive Dashboard" || (userRole === "HOD" && group.title === "Overview");
 
             return (
               <div key={group.title} className="group/nav relative">
                 <div
                   tabIndex={0}
-                  onClick={() => { if (group.title === "Executive Dashboard") { navigate("/dashboard"); if (mobileOpen) onClose(); } }}
+                  onClick={() => { if (directDashboardGroup) { navigate("/dashboard"); if (mobileOpen) onClose(); } }}
                   title={collapsed ? group.title : undefined}
                   aria-label={group.title}
                   className={`flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-sm font-semibold outline-none transition-colors duration-150 ${
                     groupActive
                       ? "bg-sidebar-accent/80 text-sidebar-accent-foreground"
                       : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground focus:bg-sidebar-accent/70"
-                  } ${group.title === "Executive Dashboard" ? "cursor-pointer" : "cursor-default"} ${collapsed ? "justify-center" : ""}`}
+                  } ${directDashboardGroup ? "cursor-pointer" : "cursor-default"} ${collapsed ? "justify-center" : ""}`}
                 >
                   <GroupIcon className="size-[18px] shrink-0" />
                   {!collapsed && <span className="min-w-0 flex-1 truncate">{group.title}</span>}
                 </div>
 
-                {group.title !== "Executive Dashboard" && <div
+                {!directDashboardGroup && <div
                   className={`z-50 mt-1 overflow-hidden rounded-xl border border-sidebar-border/80 bg-sidebar p-1.5 shadow-md transition-[opacity,transform] duration-150 ease-out group-hover/nav:block group-focus-within/nav:block ${
                     collapsed
                       ? "absolute left-full top-0 ml-0 hidden w-64 origin-top-left opacity-0 translate-y-1 group-hover/nav:translate-y-0 group-hover/nav:opacity-100 group-focus-within/nav:translate-y-0 group-focus-within/nav:opacity-100"
