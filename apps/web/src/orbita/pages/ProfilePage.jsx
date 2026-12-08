@@ -26,6 +26,10 @@ import { college } from "../data/portalData";
 export function ProfilePage() {
   const { student, userRole, updateStudentProfile, changePassword, changeEmail, toast, serverProfile, backendConfigured, isAuthenticated, session } = usePortal();
   const isPrincipalProfile = userRole === "Principal";
+  const isHodProfile = userRole === "HOD";
+  const isLeadershipProfile = isPrincipalProfile || isHodProfile;
+  const profileRoleLabel = isHodProfile ? "HOD" : "Principal";
+  const profileTitle = isLeadershipProfile ? `${profileRoleLabel} Profile` : "Student Identity & Academic Profile";
   const liveSession = Boolean(backendConfigured && isAuthenticated && session?.access_token);
 
   const [activeTab, setActiveTab] = useState("overview");
@@ -119,9 +123,9 @@ export function ProfilePage() {
     <div className="space-y-6 animate-fade-in-up">
       {/* Breadcrumb Header */}
       <Breadcrumb
-        title={isPrincipalProfile ? "Principal Profile" : "Student Identity & Academic Profile"}
-        subtitle={isPrincipalProfile ? `Official records and credentials for SCOE Principal ${student.id}` : `Official records and credentials for ${student.name} (${student.id})`}
-        actions={!isPrincipalProfile ? (
+        title={profileTitle}
+        subtitle={isLeadershipProfile ? `Official records and credentials for SCOE ${profileRoleLabel} ${student.id}` : `Official records and credentials for ${student.name} (${student.id})`}
+        actions={!isLeadershipProfile ? (
           <div className="flex items-center gap-2">
             <button
               onClick={handleDownloadIDCard}
@@ -138,9 +142,9 @@ export function ProfilePage() {
       {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-border pb-2">
         {[
-          { id: "overview", label: isPrincipalProfile ? "ID & Overview" : "Student ID & Overview" },
+          { id: "overview", label: isLeadershipProfile ? "ID & Overview" : "Student ID & Overview" },
           { id: "edit", label: "Edit Contact Information" },
-          ...(!isPrincipalProfile ? [{ id: "academics", label: "Academic Records & SGPA" }] : []),
+          ...(!isLeadershipProfile ? [{ id: "academics", label: "Academic Records & SGPA" }] : []),
           { id: "security", label: "Security & Credentials" },
         ].map((tab) => (
           <button
@@ -212,23 +216,23 @@ export function ProfilePage() {
                     {student.name}
                   </h3>
                   <p className="text-xs font-semibold text-primary mt-0.5">
-                    {isPrincipalProfile ? "Principal" : `${student.branch} · ${student.year}`}
+                    {isLeadershipProfile ? profileRoleLabel : `${student.branch} · ${student.year}`}
                   </p>
-                  {!isPrincipalProfile && <p className="text-[11px] text-muted-foreground">Division {student.division} · Roll No: {student.rollNo}</p>}
+                  {!isLeadershipProfile && <p className="text-[11px] text-muted-foreground">Division {student.division} · Roll No: {student.rollNo}</p>}
                 </div>
 
                 {/* Badges */}
                 <div className="flex items-center justify-center gap-2">
                   <Badge variant="default" className="text-[10px]">
-                    ID: {isPrincipalProfile ? "" : student.id}
+                    ID: {isLeadershipProfile ? "" : student.id}
                   </Badge>
-                  {!isPrincipalProfile && <Badge variant="accent" className="text-[10px]">
+                  {!isLeadershipProfile && <Badge variant="accent" className="text-[10px]">
                     {student.councilRole}
                   </Badge>}
                 </div>
 
                 {/* Key specs grid */}
-                {!isPrincipalProfile && <div className="grid grid-cols-2 gap-2 text-left text-[11px] rounded-xl border border-border bg-muted/30 p-3">
+                {!isLeadershipProfile && <div className="grid grid-cols-2 gap-2 text-left text-[11px] rounded-xl border border-border bg-muted/30 p-3">
                   <div>
                     <span className="text-muted-foreground block text-[10px]">Permanent PRN:</span>
                     <span className="font-mono font-semibold text-foreground">{student.prn}</span>
@@ -248,7 +252,7 @@ export function ProfilePage() {
                 </div>}
 
                 {/* Barcode representation */}
-                {!isPrincipalProfile && <div className="pt-2 border-t border-border flex flex-col items-center">
+                {!isLeadershipProfile && <div className="pt-2 border-t border-border flex flex-col items-center">
                   <div className="flex items-center justify-center gap-1 tracking-widest text-[10px] text-muted-foreground font-mono">
                     ||||| | |||| |||||| | ||||| |||| |||||
                   </div>
@@ -312,7 +316,7 @@ export function ProfilePage() {
               </CardContent>
             </Card>
 
-            {!isPrincipalProfile && <Card>
+            {!isLeadershipProfile && <Card>
               <CardHeader>
                 <div className="flex items-center gap-2">
                   <GraduationCap className="size-4 text-primary" />
@@ -361,7 +365,7 @@ export function ProfilePage() {
           <CardHeader>
             <CardTitle>Edit Contact & Address Details</CardTitle>
             <p className="text-xs text-muted-foreground">
-              {isPrincipalProfile ? "Update your active mobile number, communication address and contact details" : "Update your active mobile number, communication address and developer profiles"}
+              {isLeadershipProfile ? "Update your active mobile number, communication address and contact details" : "Update your active mobile number, communication address and developer profiles"}
             </p>
           </CardHeader>
           <CardContent>
@@ -420,7 +424,7 @@ export function ProfilePage() {
                 />
               </div>
 
-              {!isPrincipalProfile && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {!isLeadershipProfile && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-medium text-foreground mb-1">
                     GitHub Profile
@@ -566,7 +570,7 @@ export function ProfilePage() {
               <CardTitle>Account Security & Password</CardTitle>
             </div>
             <p className="text-xs text-muted-foreground">
-              {isPrincipalProfile ? "Manage your institutional account password and active sessions" : "Manage your student portal login password and active sessions"}
+              {isLeadershipProfile ? "Manage your institutional account password and active sessions" : "Manage your student portal login password and active sessions"}
             </p>
           </CardHeader>
           <CardContent>
