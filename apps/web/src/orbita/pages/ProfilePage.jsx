@@ -140,7 +140,7 @@ export function ProfilePage() {
         {[
           { id: "overview", label: isPrincipalProfile ? "ID & Overview" : "Student ID & Overview" },
           { id: "edit", label: "Edit Contact Information" },
-          { id: "academics", label: "Academic Records & SGPA" },
+          ...(!isPrincipalProfile ? [{ id: "academics", label: "Academic Records & SGPA" }] : []),
           { id: "security", label: "Security & Credentials" },
         ].map((tab) => (
           <button
@@ -409,7 +409,7 @@ export function ProfilePage() {
 
               <div>
                 <label className="block font-medium text-foreground mb-1">
-                  Emergency Contact (Parent / Guardian)
+                  Emergency Contact
                 </label>
                 <input
                   type="text"
@@ -566,7 +566,7 @@ export function ProfilePage() {
               <CardTitle>Account Security & Password</CardTitle>
             </div>
             <p className="text-xs text-muted-foreground">
-              Manage your student portal login password and active sessions
+              {isPrincipalProfile ? "Manage your institutional account password and active sessions" : "Manage your student portal login password and active sessions"}
             </p>
           </CardHeader>
           <CardContent>
