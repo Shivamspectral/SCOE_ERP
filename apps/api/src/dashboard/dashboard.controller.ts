@@ -44,7 +44,7 @@ export class DashboardController {
     const [
       students, departments, classes, subjects, pendingApprovals, pendingTasks,
       notices, submittedSessions, totalAttendance, presentAttendance, lateAttendance,
-      assignmentCount, examSessionsPublished, applicationsUnderReview, openAdmissionCampaigns, roleRows, markRows,
+      assignmentCount, examSessionsPublished, applicationsUnderReview, openAdmissionCampaigns, roleRows, markRows, studentDepartmentRows, departmentRows,
     ] = await Promise.all([
       count('academic_students', { status: 'active' }),
       count('departments', { status: 'active' }),
@@ -63,15 +63,28 @@ export class DashboardController {
       count('admission_campaigns', { status: 'open' }),
       client.from('role_assignments').select('user_id').eq('role', 'faculty').eq('status', 'active').limit(5000),
       client.from('marks_records').select('student_id,marks_obtained,max_marks').not('marks_obtained', 'is', null).in('status', ['verified', 'locked']).limit(10000),
+      client.from('academic_students').select('department_id').eq('status', 'active').limit(20000),
+      client.from('departments').select('id,code,name').eq('status', 'active').order('name').limit(200),
     ]);
     if (roleRows.error) throw roleRows.error;
     if (markRows.error) throw markRows.error;
+    if (studentDepartmentRows.error) throw studentDepartmentRows.error;
+    if (departmentRows.error) throw departmentRows.error;
     const faculty = new Set((roleRows.data ?? []).map((row) => row.user_id)).size;
     const { averageScore, lowScoreStudents } = summarizeVerifiedMarks(markRows.data ?? []);
     const attendanceRate = totalAttendance ? Math.round(((presentAttendance + lateAttendance) / totalAttendance) * 1000) / 10 : null;
+    const strengthByDepartment = new Map<string, number>();
+    for (const row of studentDepartmentRows.data ?? []) {
+      if (row.department_id) strengthByDepartment.set(row.department_id, (strengthByDepartment.get(row.department_id) ?? 0) + 1);
+    }
+    const departmentStrength = (departmentRows.data ?? []).map((department) => ({
+      department: department.code || department.name,
+      name: department.name,
+      students: strengthByDepartment.get(department.id) ?? 0,
+    }));
 
     return {
-      students, faculty, departments, classes, subjects, assignments: assignmentCount,
+      students, faculty, departments, classes, subjects, assignments: assignmentCount, departmentStrength,
       mentees: null, pendingApprovals, pendingTasks, notices, attendanceSessions: submittedSessions,
       attendanceRate, averageScore, lowScoreStudents,
       examSessionsPublished, applicationsUnderReview, openAdmissionCampaigns,
