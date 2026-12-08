@@ -851,6 +851,10 @@ export function PortalProvider({ children }) {
         id: row.id, code: row.code, name: row.name,
         description: row.description || "", status: row.status,
         hod_user_id: row.hod_user_id || null,
+        hod: row.hod || null,
+        studentCount: Number(row.studentCount || 0),
+        facultyCount: Number(row.facultyCount || 0),
+        staffCount: Number(row.staffCount || 0),
       })));
     }).catch((error) => { console.warn("[departments] unable to load directory", error); if (!cancelled) setDepartmentsList([]); });
     return () => { cancelled = true; };
