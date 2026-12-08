@@ -30,7 +30,6 @@ export function AttendancePage() {
   const [reviewReason, setReviewReason] = useState("");
   // Keep the UI aligned with roles currently supported by the database and API.
   const canReviewAttendance = ["Principal", "Super Admin", "HOD", "Coordinator"].includes(userRole);
-  const attendanceAudience = userRole === "Faculty" ? "Your submitted and verified sessions" : userRole === "HOD" ? "Department-wide attendance and review queue" : "Institution-wide attendance oversight";
 
   useEffect(() => {
     if (!liveMode) {
@@ -122,7 +121,6 @@ export function AttendancePage() {
         title={userRole === "Faculty" ? "My Attendance Sessions" : userRole === "HOD" ? "Department Attendance Review" : "Institutional Attendance Oversight"}
         subtitle={userRole === "Faculty" ? "View attendance sessions you recorded, their review status, and any correction notes." : userRole === "HOD" ? "Review department attendance, verify submissions, and return incomplete sessions to faculty." : "Review institution-wide attendance submissions, verification status, and outstanding corrections."}
       />
-      {liveMode && <p className="text-xs text-muted-foreground">{attendanceAudience}</p>}
       {!liveMode && (
         <div className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
           Demo workspace · sample records only. Actions here do not update institutional data.
@@ -134,16 +132,16 @@ export function AttendancePage() {
         <label className="grid gap-1.5 text-xs font-medium text-muted-foreground"><span>To date</span><input type="date" value={sessionTo} min={sessionFrom || undefined} onChange={(event) => setSessionTo(event.target.value)} className="rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground" /></label>
         <div className="flex items-end"><button onClick={() => { setSessionStatus(""); setSessionFrom(""); setSessionTo(""); }} className="w-full rounded-lg border border-border px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted">Clear filters</button></div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {userRole !== "Principal" && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Sessions in scope</p><p className="mt-1 text-2xl font-bold text-foreground">{reviewSessions.length}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Awaiting review</p><p className="mt-1 text-2xl font-bold text-foreground">{pendingReview.length}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Verified sessions</p><p className="mt-1 text-2xl font-bold text-foreground">{verifiedCount}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Overall attendance rate</p><p className="mt-1 text-2xl font-bold text-foreground">{summary?.attendanceRatePercent == null ? "—" : `${summary.attendanceRatePercent}%`}</p><p className="mt-1 text-xs text-muted-foreground">Present and late records</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Absent records</p><p className="mt-1 text-2xl font-bold text-foreground">{summary?.absent == null ? "—" : summary.absent.toLocaleString("en-IN")}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total attendance entries</p><p className="mt-1 text-2xl font-bold text-foreground">{summary?.totalRecords == null ? "—" : summary.totalRecords.toLocaleString("en-IN")}</p></CardContent></Card>
-      </div>
+      </div>}
       {reviewLoading && <p className="py-8 text-center text-sm text-muted-foreground">Loading attendance sessions…</p>}
-      {!reviewLoading && reviewSessions.length === 0 && <Card><CardContent className="p-8 text-center text-sm text-muted-foreground">No attendance sessions are available in your permitted scope yet.</CardContent></Card>}
+
       <div className="space-y-3">
         {reviewSessions.map((record) => (
           <Card key={record.id}>
