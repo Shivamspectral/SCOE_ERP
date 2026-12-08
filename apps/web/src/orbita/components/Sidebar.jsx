@@ -163,6 +163,7 @@ export function getNavigationForRole(role) {
         items: [
           { label: "Approvals & Sanctions", href: "/approvals", icon: FileCheck, tooltip: "Sanctions, budgets and requisitions" },
           { label: "Grievance Redressal Desk", href: "/feedback", icon: LifeBuoy, tooltip: "Institutional grievances & escalation desk", aliases: ["/support"] },
+          { label: "Staff Grievances", href: "/staff-grievances", icon: LifeBuoy, tooltip: "Confidential workplace concerns and resolutions" },
             { label: "Finance & Fees", href: "/finance", icon: Wallet, tooltip: "Staff fee invoices and payment ledger" },
         ],
       },
