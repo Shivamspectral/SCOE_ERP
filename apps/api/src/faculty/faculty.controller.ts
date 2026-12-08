@@ -18,7 +18,7 @@ export class FacultyController {
     if (!actor || actor.status !== 'active') throw new ForbiddenException('Active institutional access is required');
 
     const { data: assignments, error: assignmentsError } = await client.from('role_assignments')
-      .select('user_id,department_id').eq('institution_id', actor.institution_id)
+      .select('user_id,department_id,role').eq('institution_id', actor.institution_id)
       .in('role', ['faculty', 'hod']).eq('status', 'active');
     if (assignmentsError) throw assignmentsError;
     const facultyAssignments = assignments ?? [];
