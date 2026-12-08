@@ -343,9 +343,6 @@ export function DashboardPage() {
         <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader className="flex-row items-center justify-between pb-3">
-        <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Card>
-            <CardHeader className="flex-row items-center justify-between pb-3">
               <div><CardTitle>Department Strength</CardTitle><p className="text-xs text-muted-foreground">Active student enrolment by department</p></div>
               <button onClick={() => navigate("/departments")} className="flex items-center gap-1 text-xs font-medium text-primary hover:underline">View details <ArrowRight className="size-3.5" /></button>
             </CardHeader>
