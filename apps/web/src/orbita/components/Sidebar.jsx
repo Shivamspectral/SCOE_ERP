@@ -144,9 +144,9 @@ export function getNavigationForRole(role) {
   if (role === "Principal" || role === "Vice-Principal") {
     return [
       {
-        title: "Overview",
+        title: "Executive Overview",
         items: [
-          { label: "Executive Overview", href: "/dashboard", icon: LayoutDashboard, tooltip: "Institutional leadership overview" },
+          { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, tooltip: "Institutional leadership overview" },
         ],
       },
       {
@@ -160,20 +160,10 @@ export function getNavigationForRole(role) {
       {
         title: "Executive Approvals & Audits",
         items: [
-          { label: "Approvals & Sanctions", href: "/approvals", icon: FileCheck, tooltip: "Sanction leave, budget & requisitions" },
+          { label: "Approvals & Sanctions", href: "/approvals", icon: FileCheck, tooltip: "Sanctions, budgets, requisitions & grievances" },
+          { label: "Grievance Redressal Desk", href: "/feedback", icon: LifeBuoy, tooltip: "Institutional grievances & escalation desk", aliases: ["/support"] },
           { label: "Finance & Fees", href: "/finance", icon: Wallet, tooltip: "Staff fee invoices and payment ledger" },
           { label: "Reports & Accreditations", href: "/reports", icon: FileSpreadsheet, tooltip: "SPPU, NBA & NAAC audit files" },
-          { label: "Training & Placements", href: "/placements", icon: Briefcase, tooltip: "Campus recruitment & top packages" },
-          { label: "Examinations & SGPA", href: "/examinations", icon: GraduationCap, tooltip: "University pass rates & toppers" },
-        ],
-      },
-      {
-        title: "Campus Operations",
-        items: [
-          { label: "Campus Timetable", href: "/timetable", icon: CalendarDays, tooltip: "Institutional master schedule" },
-          { label: "Events & Fests", href: "/events", icon: CalendarHeart, tooltip: "Innovatia, sports & symposiums" },
-          { label: "Grievance Redressal Desk", href: "/feedback", icon: LifeBuoy, tooltip: "Grievances & escalation desk", aliases: ["/support"] },
-          { label: "Institutional Notices", href: "/notices", icon: Bell, tooltip: "Principal circulars & orders", aliases: ["/notifications"] },
         ],
       },
       {
@@ -370,6 +360,7 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
         if (item.href === "/budgets") return leadershipRoles.includes(userRole) || userRole === "HOD" || userRole === "Staff";
         if (item.href === "/vendors") return leadershipRoles.includes(userRole) || userRole === "Staff";
         if (item.href === "/expense-claims") return ["Principal", "Super Admin", "Vice-Principal", "HOD", "Faculty", "Staff"].includes(userRole);
+        if (["Principal", "Vice-Principal"].includes(userRole) && ["/employers", "/drives", "/exam-schedule", "/exam-timetable", "/placements", "/examinations"].includes(item.href)) return false;
         return true;
       }),
     }))
