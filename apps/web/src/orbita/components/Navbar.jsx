@@ -155,11 +155,11 @@ export function Navbar({ onMenuClick, onCollapseToggle, collapsed }) {
         ]
       : userRole === "HOD"
         ? [
+            { label: "Department Management", icon: Building2, href: "/department" },
             { label: "Department Students", icon: Users, href: "/students" },
             { label: "Faculty Directory", icon: UserRound, href: "/faculty" },
-            { label: "Approvals", icon: FileBadge, href: "/approvals" },
-            { label: "Department Reports", icon: BookOpen, href: "/reports" },
-            { label: "Attendance", icon: ClipboardCheck, href: "/attendance" },
+            { label: "Timetable", icon: CalendarDays, href: "/timetable" },
+            { label: "Feedback", icon: LifeBuoy, href: "/feedback" },
           ]
         : userRole === "Principal" || userRole === "Vice-Principal"
           ? [
@@ -487,7 +487,7 @@ export function Navbar({ onMenuClick, onCollapseToggle, collapsed }) {
               <div className="border-b border-border px-4 py-3">
                 <p className="text-sm font-semibold text-foreground">{accountName}</p>
                 <p className="text-xs text-muted-foreground">
-                  {student.branch} · {student.year}
+                  {userRole === "HOD" ? "Computer Engineering · HOD" : userRole === "Principal" || userRole === "Vice-Principal" ? "Institutional Leadership" : `${student.branch} · ${student.year}`}
                 </p>
                 <p className="mt-0.5 text-[11px] text-muted-foreground/80 font-mono">
                   {student.email}
@@ -497,7 +497,7 @@ export function Navbar({ onMenuClick, onCollapseToggle, collapsed }) {
               <div className="p-1.5 space-y-0.5">
                 {[
                   { label: "My Profile & ID Card", icon: UserRound, href: "/profile" },
-                  ...(userRole === "Principal" || userRole === "Vice-Principal"
+                  ...(["Principal", "Vice-Principal", "HOD"].includes(userRole)
                     ? []
                     : [
                         { label: "Attendance Summary", icon: ClipboardCheck, href: "/attendance" },
