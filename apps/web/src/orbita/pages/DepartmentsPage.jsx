@@ -57,6 +57,21 @@ export function DepartmentsPage() {
       </div>
 
 {/* Search Bar */}
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <div className="rounded-xl border border-border bg-card p-5">
+          <h2 className="font-display font-bold text-foreground">Student strength by department</h2>
+          <div className="mt-4 flex h-56 items-end gap-2 overflow-x-auto">
+            {departments.map((d) => { const n = Number(d.studentCount || 0); return <div key={d.id} className="flex h-full min-w-[44px] flex-1 flex-col items-center justify-end gap-2"><span className="text-[10px] font-semibold">{n.toLocaleString("en-IN")}</span><div className="flex w-full flex-1 items-end"><div className="w-full rounded-t-md bg-primary" style={{height: (n ? Math.max(4, n / maxStudents * 100) : 0) + "%"}} /></div><span className="text-[10px] text-muted-foreground">{d.code}</span></div>; })}
+          </div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-5">
+          <h2 className="font-display font-bold text-foreground">Faculty strength by department</h2>
+          <div className="mt-4 space-y-3">
+            {departments.map((d) => { const n = Number(d.facultyCount || 0); return <div key={d.id} className="grid grid-cols-[48px_1fr_32px] items-center gap-3"><span className="text-xs text-muted-foreground">{d.code}</span><div className="h-3 rounded-full bg-muted"><div className="h-3 rounded-full bg-success" style={{width: (n / maxFaculty * 100) + "%"}} /></div><span className="text-right text-xs font-semibold">{n}</span></div>; })}
+          </div>
+        </div>
+      </section>
+
       <div className="flex items-center justify-between rounded-xl border border-border bg-card p-4">
         <div className="relative w-full max-w-sm">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
