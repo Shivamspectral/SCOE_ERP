@@ -54,9 +54,7 @@ export function DepartmentsPage() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-foreground" role="status">Department records show only fields currently supplied by the backend. HOD names and establishment years may be unavailable until those fields are maintained in the institutional database.</div>
-
-      {/* Search Bar */}
+{/* Search Bar */}
       <div className="flex items-center justify-between rounded-xl border border-border bg-card p-4">
         <div className="relative w-full max-w-sm">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
