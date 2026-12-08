@@ -437,12 +437,7 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
                 <p className="truncate font-display text-sm font-bold leading-tight text-sidebar-foreground">
                   {college.short} Portal
                 </p>
-                <div className="flex items-center gap-1.5">
-                  <span className="truncate text-xs text-muted-foreground">{college.name}</span>
-                  <span className="rounded bg-primary/20 px-1 py-0.2 text-[9px] font-bold text-primary shrink-0">
-                    {userRole}
-                  </span>
-                </div>
+                <span className="block truncate text-xs text-muted-foreground">{college.name}</span>
               </div>
             )}
           </button>
