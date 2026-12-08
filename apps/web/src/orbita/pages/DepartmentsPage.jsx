@@ -82,17 +82,13 @@ export function DepartmentsPage() {
                 <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-xs font-bold text-primary">
                   {d.code}
                 </span>
-                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                  {d.established ? `Est. ${d.established}` : "Establishment year unavailable"}
-                </span>
+
               </div>
 
               <h3 className="mt-2.5 font-display text-lg font-bold text-foreground">
                 {d.name}
               </h3>
-              <p className="text-xs text-muted-foreground">
-                Head of Department: <span className="font-semibold text-foreground">{d.hod || "Not assigned / unavailable"}</span>
-              </p>
+              {d.hod && <p className="text-xs text-muted-foreground">Head of Department: <span className="font-semibold text-foreground">{d.hod}</span></p>}
 
               <p className="mt-3 text-xs text-muted-foreground/90 line-clamp-2 leading-relaxed">
                 {d.description || "Description not recorded"}
@@ -109,39 +105,11 @@ export function DepartmentsPage() {
                   <span className="font-display font-bold text-foreground">{d.facultyCount ?? "—"}</span>
                 </div>
                 <div className="rounded-lg bg-muted/40 p-2">
-                  <span className="block text-[11px] text-muted-foreground">Labs</span>
-                  <span className="font-display font-bold text-foreground">{d.labsCount ?? "—"}</span>
+                  <span className="block text-[11px] text-muted-foreground">Staff</span>
+                  <span className="font-display font-bold text-foreground">{d.staffCount ?? 0}</span>
                 </div>
               </div>
 
-              {/* Progress bars */}
-              <div className="mt-3.5 space-y-2 text-xs">
-                <div>
-                  <div className="flex justify-between text-muted-foreground mb-1">
-                    <span>Avg Attendance</span>
-                    <span className="font-semibold text-foreground">{d.avgAttendance == null ? "—" : d.avgAttendance + "%"}</span>
-                  </div>
-                  <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                    <div
-                      className="h-full bg-success rounded-full"
-                      style={{ width: d.avgAttendance == null ? "0%" : `${d.avgAttendance}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex justify-between text-muted-foreground mb-1">
-                    <span>Placement Rate</span>
-                    <span className="font-semibold text-foreground">{d.avgPlacement == null ? "—" : d.avgPlacement + "%"}</span>
-                  </div>
-                  <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                    <div
-                      className="h-full bg-accent rounded-full"
-                      style={{ width: d.avgPlacement == null ? "0%" : `${d.avgPlacement}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
             </div>
 
             <div className="mt-5 flex items-center justify-between border-t border-border pt-3">
@@ -173,7 +141,7 @@ export function DepartmentsPage() {
                   {selectedDept.name}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Head of Department: {selectedDept.hod}
+                  {selectedDept.hod ? `Head of Department: ${selectedDept.hod}` : "Department overview"}
                 </p>
               </div>
               <button
