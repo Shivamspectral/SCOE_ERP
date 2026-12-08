@@ -154,10 +154,7 @@ export function getNavigationForRole(role) {
         items: [
           { label: "Departments Overview", href: "/departments", icon: Building2, tooltip: "All 6 engineering branches", aliases: ["/department"] },
           { label: "Faculty Directory", href: "/faculty", icon: Users, tooltip: "Faculty strength & designations" },
-          { label: "Student Management", href: "/students", icon: Users, tooltip: "Campus-wide student registry" },
           { label: "Institutional Attendance", href: "/attendance", icon: ClipboardCheck, tooltip: "Campus-wide attendance & defaulters" },
-          { label: "Academic Assessments", href: "/assignments", icon: FileText, tooltip: "Institution-wide assignment and evaluation oversight" },
-          { label: "Mentor–Mentee Oversight", href: "/mentoring", icon: Users, tooltip: "Institution-wide mentoring assignments and follow-ups" },
         ],
       },
       {
