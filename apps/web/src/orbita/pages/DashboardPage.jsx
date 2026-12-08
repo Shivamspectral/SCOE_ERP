@@ -281,14 +281,8 @@ export function DashboardPage() {
       [Users, "Active staff", summary.faculty, "Active role assignments", "/faculty", "success"],
       [GraduationCap, "Active students", summary.students, "Staff-managed roster", "/students", "primary"],
       [Building2, "Departments", summary.departments, "Visible within your access scope", "/departments", "accent"],
-      [BookOpen, "Active classes", summary.classes, "Academic structure", "/classes", "primary"],
       [ClipboardCheck, "Pending approvals", summary.pendingApprovals, "Workflow queue", "/approvals", "warning"],
       [CalendarHeart, "Attendance rate", summary.attendanceRate == null ? "—" : `${summary.attendanceRate}%`, "Recorded attendance entries", "/classes", "success"],
-      [FileText, "Published circulars", summary.notices, "Official notices", "/notices", "accent"],
-      [CheckSquare, "Assignments", summary.assignments, "Assignment records", "/assignments", "primary"],
-      [GraduationCap, "Published exam sessions", summary.examSessionsPublished, "Examination calendar", "/examinations", "success"],
-      [ClipboardCheck, "Applications under review", summary.applicationsUnderReview, "Admissions review queue", "/admission-applications", "warning"],
-      [CalendarHeart, "Open admission campaigns", summary.openAdmissionCampaigns, "Application cycles", "/admissions-campaigns", "accent"],
     ];
     const liveDepartmentStrength = Array.isArray(summary.departmentStrength) ? summary.departmentStrength : [];
     const maxDepartmentStrength = Math.max(1, ...liveDepartmentStrength.map((item) => Number(item.students || 0)));
@@ -334,12 +328,16 @@ export function DashboardPage() {
             </CardHeader>
             <CardContent>
               {summaryLoading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading department strength…</p> : liveDepartmentStrength.length ? (
-                <div className="space-y-4 py-2">
-                  {liveDepartmentStrength.slice(0, 8).map((item) => {
+                <div className="flex h-60 items-end gap-2 overflow-x-auto px-1 pb-1 pt-4 sm:gap-3">
+                  {liveDepartmentStrength.slice(0, 10).map((item) => {
                     const amount = Number(item.students || 0);
-                    return <div key={item.department} className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-3 text-sm"><span className="font-medium">{item.name || item.department}</span><span className="font-semibold tabular-nums">{amount.toLocaleString("en-IN")}</span></div>
-                      <div className="h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.max(0, amount / maxDepartmentStrength * 100)}%` }} /></div>
+                    const barHeight = Math.max(3, (amount / maxDepartmentStrength) * 100);
+                    return <div key={item.department} className="flex h-full min-w-0 min-w-[42px] flex-1 flex-col items-center justify-end gap-2">
+                      <span className="text-[10px] font-semibold tabular-nums text-foreground">{amount.toLocaleString("en-IN")}</span>
+                      <div className="flex h-40 w-full items-end rounded-t-md bg-muted/70">
+                        <div className="w-full rounded-t-md bg-primary transition-all" style={{ height: `${barHeight}%` }} />
+                      </div>
+                      <span title={item.name || item.department} className="w-full truncate text-center text-[10px] text-muted-foreground">{item.department || item.name}</span>
                     </div>;
                   })}
                 </div>
