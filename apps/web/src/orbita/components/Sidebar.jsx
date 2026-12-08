@@ -144,9 +144,9 @@ export function getNavigationForRole(role) {
   if (role === "Principal" || role === "Vice-Principal") {
     return [
       {
-        title: "Executive Overview",
+        title: "Executive Dashboard",
         items: [
-          { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, tooltip: "Institutional leadership overview" },
+          { label: "Executive Dashboard", href: "/dashboard", icon: LayoutDashboard, tooltip: "Institutional leadership overview" },
         ],
       },
       {
@@ -410,6 +410,7 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
               if (mobileOpen) onClose();
             }}
             className="flex items-center gap-3 text-left focus:outline-none"
+            onMouseEnter={() => { if (collapsed) navigate("/dashboard"); }}
           >
             <div className="relative size-10 shrink-0 rounded-full bg-white p-0.5 shadow-sm ring-1 ring-border flex items-center justify-center overflow-hidden">
               <img
@@ -448,13 +449,14 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
               <div key={group.title} className="group/nav relative">
                 <div
                   tabIndex={0}
+                  onClick={() => { if (group.title === "Executive Dashboard") { navigate("/dashboard"); if (mobileOpen) onClose(); } }}
                   title={collapsed ? group.title : undefined}
                   aria-label={group.title}
-                  className={`flex w-full cursor-default items-center gap-3 rounded-lg px-2.5 py-2.5 text-sm font-semibold outline-none transition-colors duration-150 ${
+                  className={`flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-sm font-semibold outline-none transition-colors duration-150 ${
                     groupActive
                       ? "bg-sidebar-accent/80 text-sidebar-accent-foreground"
                       : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground focus:bg-sidebar-accent/70"
-                  } ${collapsed ? "justify-center" : ""}`}
+                  } ${group.title === "Executive Dashboard" ? "cursor-pointer" : "cursor-default"} ${collapsed ? "justify-center" : ""}`}
                 >
                   <GroupIcon className="size-[18px] shrink-0" />
                   {!collapsed && <span className="min-w-0 flex-1 truncate">{group.title}</span>}
