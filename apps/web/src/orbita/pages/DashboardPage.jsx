@@ -278,7 +278,6 @@ export function DashboardPage() {
 
   if (realSession && userRole === "HOD") {
     const attendanceTrend = Array.isArray(summary.attendanceTrend) ? summary.attendanceTrend : [];
-    const maxTrendAttendance = Math.max(100, ...attendanceTrend.map((item) => Number(item.attendance || 0)));
     const staffId = activeProfile.registration_id || activeProfile.employee_code || activeProfile.user_id || activeProfile.id || "—";
     const hodMetrics = [
       [Users, "Faculty Members", summary.faculty, "Active Computer Engineering faculty", "/faculty", "success"],
