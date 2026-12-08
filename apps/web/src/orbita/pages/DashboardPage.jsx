@@ -282,7 +282,7 @@ export function DashboardPage() {
     const hodMetrics = [
       [Users, "Faculty Members", summary.faculty, "Active Computer Engineering faculty", "/faculty", "success"],
       [GraduationCap, "Department Students", summary.students, "Active Computer Engineering enrolments", "/students", "primary"],
-      [Award, "Average CGPA", summary.averageCgpa == null ? "—" : Number(summary.averageCgpa).toFixed(2), "Verified department CGPA records", "/reports", "accent"],
+      [Award, "Average CGPA", summary.averageCgpa == null ? "—" : Number(summary.averageCgpa).toFixed(2), summary.averageCgpa == null ? "CGPA records are not available yet" : "Department-wide average", "/reports", "accent"],
       [Building2, "Active Classes", summary.classes, "Computer Engineering classes", "/classes", "primary"],
       [FileCheck, "Pending Approvals", summary.pendingApprovals, "Department requests awaiting action", "/approvals", "warning"],
     ];
