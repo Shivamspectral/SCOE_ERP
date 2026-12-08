@@ -155,14 +155,15 @@ export function getNavigationForRole(role) {
           { label: "Departments Overview", href: "/departments", icon: Building2, tooltip: "All 6 engineering branches", aliases: ["/department"] },
           { label: "Faculty Directory", href: "/faculty", icon: Users, tooltip: "Faculty strength & designations" },
           { label: "Institutional Attendance", href: "/attendance", icon: ClipboardCheck, tooltip: "Campus-wide attendance & defaulters" },
+          { label: "Institutional Reports", href: "/reports", icon: FileSpreadsheet, tooltip: "Live institutional, academic, attendance and accreditation reports" },
         ],
       },
       {
         title: "Executive Approvals & Audits",
         items: [
-          { label: "Approvals & Sanctions", href: "/approvals", icon: FileCheck, tooltip: "Sanctions, budgets, requisitions & grievances" },
+          { label: "Approvals & Sanctions", href: "/approvals", icon: FileCheck, tooltip: "Sanctions, budgets and requisitions" },
           { label: "Grievance Redressal Desk", href: "/feedback", icon: LifeBuoy, tooltip: "Institutional grievances & escalation desk", aliases: ["/support"] },
-          { label: "Finance & Fees", href: "/finance", icon: Wallet, tooltip: "Staff fee invoices and payment ledger" },
+            { label: "Finance & Fees", href: "/finance", icon: Wallet, tooltip: "Staff fee invoices and payment ledger" },
         ],
       },
       {
@@ -335,7 +336,6 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
         { label: "CO–PO Mapping", href: "/obe-mapping", icon: Network, tooltip: "Outcome correlation matrix" },
         { label: "Attainment Cycles", href: "/attainment-cycles", icon: ClipboardCheck, tooltip: "Outcome attainment review cycles" },
         { label: "Attainment Results", href: "/attainment-results", icon: FileSpreadsheet, tooltip: "Attainment metrics and evidence" },
-        { label: "Institutional Reports", href: "/reports", icon: FileSpreadsheet, tooltip: "Live academic, attendance, admissions, operations and accreditation metrics" },
         { label: "Institution Configuration", href: "/institution-settings", icon: Settings, tooltip: "Academic year, locale, contact and module settings" },
         { label: "Budget & Allocation", href: "/budgets", icon: Wallet, tooltip: "Annual budgets and approvals" },
         { label: "Vendor Registry", href: "/vendors", icon: Briefcase, tooltip: "Supplier master and review status" },
@@ -344,7 +344,6 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
         { label: "Applicant Review", href: "/admission-applications", icon: ClipboardCheck, tooltip: "Staff-only applicant screening and decisions" },
         { label: "Examination Cell", href: "/exam-schedule", icon: CalendarDays, tooltip: "Exam sessions and publication lifecycle" },
         { label: "Subject Exam Timetable", href: "/exam-timetable", icon: CalendarDays, tooltip: "Subject schedules and invigilator assignments" },
-        { label: "Staff Grievances", href: "/staff-grievances", icon: LifeBuoy, tooltip: "Confidential workplace concerns and resolutions" },
       ],
     }] : []),
   ];
@@ -403,13 +402,14 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
       >
         {/* Sidebar Brand Header */}
         <div className="flex h-16 shrink-0 items-center gap-3 border-b border-sidebar-border px-4">
+          <div className="relative group/brand">
           <button
             onClick={() => {
               navigate("/dashboard");
               if (mobileOpen) onClose();
             }}
             className="flex items-center gap-3 text-left focus:outline-none"
-            onMouseEnter={() => { if (collapsed) navigate("/dashboard"); }}
+            aria-label="Open Executive Dashboard"
           >
             <div className="relative size-10 shrink-0 rounded-full bg-white p-0.5 shadow-sm ring-1 ring-border flex items-center justify-center overflow-hidden">
               <img
@@ -429,8 +429,20 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
               </div>
             )}
           </button>
+          {collapsed && (
+            <div className="absolute left-full top-0 z-[60] ml-0 hidden w-56 rounded-xl border border-sidebar-border bg-sidebar p-1.5 shadow-xl group-hover/brand:block group-focus-within/brand:block">
+              <button
+                onClick={() => { navigate("/dashboard"); if (mobileOpen) onClose(); }}
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              >
+                <LayoutDashboard className="size-4 shrink-0" />
+                <span>Executive Dashboard</span>
+              </button>
+            </div>
+          )}
+          </div>
           <button
-            onClick={onClose}
+            onClick={onClose
             className="ml-auto rounded-md p-1.5 text-muted-foreground hover:bg-muted lg:hidden"
             aria-label="Close menu"
           >
@@ -464,7 +476,7 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
                 <div
                   className={`z-50 mt-1 overflow-hidden rounded-xl border border-sidebar-border/80 bg-sidebar p-1.5 shadow-md transition-[opacity,transform] duration-150 ease-out group-hover/nav:block group-focus-within/nav:block ${
                     collapsed
-                      ? "absolute left-full top-0 ml-2 hidden w-64 origin-top-left opacity-0 translate-y-1 group-hover/nav:translate-y-0 group-hover/nav:opacity-100 group-focus-within/nav:translate-y-0 group-focus-within/nav:opacity-100"
+                      ? "absolute left-full top-0 ml-0 hidden w-64 origin-top-left opacity-0 translate-y-1 group-hover/nav:translate-y-0 group-hover/nav:opacity-100 group-focus-within/nav:translate-y-0 group-focus-within/nav:opacity-100"
                       : "hidden w-full origin-top opacity-0 -translate-y-1 group-hover/nav:translate-y-0 group-hover/nav:opacity-100 group-focus-within/nav:translate-y-0 group-focus-within/nav:opacity-100"
                   }`}
                 >
