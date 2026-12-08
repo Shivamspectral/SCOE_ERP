@@ -284,7 +284,6 @@ export function DashboardPage() {
       [GraduationCap, "Department Students", summary.students, "Active Computer Engineering enrolments", "/students", "primary"],
       [Award, "Average CGPA", summary.averageCgpa == null ? "—" : Number(summary.averageCgpa).toFixed(2), summary.averageCgpa == null ? "CGPA records are not available yet" : "Department-wide average", "/reports", "accent"],
       [Building2, "Active Classes", summary.classes, "Computer Engineering classes", "/classes", "primary"],
-      [FileCheck, "Pending Approvals", summary.pendingApprovals, "Department requests awaiting action", "/approvals", "warning"],
     ];
     const chartPoints = attendanceTrend.map((item, index) => {
       const x = 38 + index * (524 / Math.max(1, attendanceTrend.length - 1));
@@ -309,11 +308,11 @@ export function DashboardPage() {
               </div>
             </div>
             <div className="relative flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
-              <button onClick={() => navigate("/approvals")} className="w-full rounded-lg bg-white/15 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/25 sm:w-auto">
-                {summary.pendingApprovals ?? "—"} Pending Sanctions
+              <button onClick={() => navigate("/department")} className="w-full rounded-lg bg-white/15 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/25 sm:w-auto">
+                Department Management
               </button>
-              <button onClick={() => navigate("/reports")} className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent/90 sm:w-auto">
-                Department Reports
+              <button onClick={() => navigate("/timetable")} className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent/90 sm:w-auto">
+                Timetable
               </button>
             </div>
           </div>
@@ -324,7 +323,7 @@ export function DashboardPage() {
             <MetricCard key={label} icon={icon} label={label} value={summaryLoading ? "…" : (value ?? "—")} detail={detail} onClick={() => navigate(href)} tone={tone} />
           ))}
         </section>
-        <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <section className="grid grid-cols-1 gap-4">
           <Card>
             <CardHeader className="flex-row items-center justify-between pb-3">
               <div><CardTitle>Department Attendance Trend</CardTitle><p className="text-xs text-muted-foreground">Verified attendance across Computer Engineering sessions</p></div>
@@ -341,18 +340,6 @@ export function DashboardPage() {
                   </svg>
                 </div>
               ) : <p className="py-8 text-center text-sm text-muted-foreground">No verified attendance records are available for Computer Engineering yet.</p>}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle>Department Work Queue</CardTitle><p className="text-xs text-muted-foreground">Items awaiting action within Computer Engineering.</p></CardHeader>
-            <CardContent className="space-y-3">
-              <button onClick={() => navigate("/approvals")} className="flex w-full items-center justify-between rounded-lg border border-border p-3 text-left transition-colors hover:border-warning/50 hover:bg-warning/5">
-                <span className="flex items-center gap-2 text-sm"><FileCheck className="size-4 text-warning-foreground" />Pending sanctions / approvals</span><Badge>{summary.pendingApprovals ?? "—"}</Badge>
-              </button>
-              <button onClick={() => navigate("/tasks")} className="flex w-full items-center justify-between rounded-lg border border-border p-3 text-left transition-colors hover:border-warning/50 hover:bg-warning/5">
-                <span className="flex items-center gap-2 text-sm"><CheckSquare className="size-4 text-warning-foreground" />Pending department tasks</span><Badge>{summary.pendingTasks ?? "—"}</Badge>
-              </button>
-              <div className="rounded-lg bg-muted px-3 py-2.5 text-xs text-muted-foreground">All figures are limited to active Computer Engineering records.</div>
             </CardContent>
           </Card>
         </section>
