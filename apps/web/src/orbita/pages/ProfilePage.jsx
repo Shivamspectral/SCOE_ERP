@@ -121,7 +121,7 @@ export function ProfilePage() {
       <Breadcrumb
         title={isPrincipalProfile ? "Principal Profile" : "Student Identity & Academic Profile"}
         subtitle={isPrincipalProfile ? `Official records and credentials for SCOE Principal ${student.id}` : `Official records and credentials for ${student.name} (${student.id})`}
-        actions={
+        actions={!isPrincipalProfile ? (
           <div className="flex items-center gap-2">
             <button
               onClick={handleDownloadIDCard}
@@ -132,7 +132,7 @@ export function ProfilePage() {
               <span>Download Digital ID Card</span>
             </button>
           </div>
-        }
+        ) : null}
       />
 
       {/* Tabs */}
