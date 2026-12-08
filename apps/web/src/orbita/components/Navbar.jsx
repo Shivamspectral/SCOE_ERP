@@ -38,6 +38,7 @@ import {
 export function Navbar({ onMenuClick, onCollapseToggle, collapsed }) {
   const {
     student,
+    activeProfile,
     currentRoute,
     navigate,
     logout,
@@ -191,11 +192,15 @@ export function Navbar({ onMenuClick, onCollapseToggle, collapsed }) {
     success: { icon: CheckCircle2, tone: "bg-success/15 text-success" },
   };
 
-  const studentInitials = student.name
-    .split(" ")
+  const accountName = activeProfile?.name || student?.name || "Account";
+  const studentInitials = accountName
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
     .map((p) => p[0])
     .join("")
-    .slice(0, 2);
+    .slice(0, 2)
+    .toUpperCase();
 
   return (
     <header className="sticky top-0 z-20 flex h-16 min-w-0 items-center gap-1.5 overflow-visible border-b border-border bg-card/85 px-2 backdrop-blur-md sm:gap-3 sm:px-6">
@@ -465,7 +470,7 @@ export function Navbar({ onMenuClick, onCollapseToggle, collapsed }) {
             </span>
             <span className="hidden text-left md:block">
               <span className="block text-sm font-semibold leading-tight text-foreground">
-                {student.id}
+                {accountName}
               </span>
               <span className="block text-xs leading-tight text-muted-foreground">
                 {userRole || student.role}
@@ -480,7 +485,7 @@ export function Navbar({ onMenuClick, onCollapseToggle, collapsed }) {
               className="animate-fade-in-up absolute right-0 top-12 z-50 w-60 overflow-hidden rounded-xl border border-border bg-popover shadow-xl"
             >
               <div className="border-b border-border px-4 py-3">
-                <p className="text-sm font-semibold text-foreground">{student.name}</p>
+                <p className="text-sm font-semibold text-foreground">{accountName}</p>
                 <p className="text-xs text-muted-foreground">
                   {student.branch} · {student.year}
                 </p>
