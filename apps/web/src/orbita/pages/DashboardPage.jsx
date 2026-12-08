@@ -290,13 +290,35 @@ export function DashboardPage() {
       [ClipboardCheck, "Applications under review", summary.applicationsUnderReview, "Admissions review queue", "/admission-applications", "warning"],
       [CalendarHeart, "Open admission campaigns", summary.openAdmissionCampaigns, "Application cycles", "/admissions-campaigns", "accent"],
     ];
+    const liveDepartmentStrength = Array.isArray(summary.departmentStrength) ? summary.departmentStrength : [];
+    const maxDepartmentStrength = Math.max(1, ...liveDepartmentStrength.map((item) => Number(item.students || 0)));
+    const staffId = activeProfile.registration_id || activeProfile.employee_code || activeProfile.user_id || activeProfile.id || "—";
     return (
       <div className="space-y-5 overflow-x-hidden pb-2 animate-fade-in-up sm:space-y-6">
-        <section className="rounded-2xl bg-primary p-5 text-primary-foreground shadow-lg sm:p-7">
-          <p className="text-xs text-primary-foreground/75">{todayFormatted} · Live institutional workspace</p>
-          <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">{greeting}, {activeProfile.name || student.name}</h1>
-          <p className="mt-2 text-sm text-primary-foreground/85">{activeProfile.dept || scopeMeta.label} · {userRole}</p>
-          <p className="mt-4 text-xs text-primary-foreground/70">Figures below are read from records your account is permitted to access.</p>
+        <section className="overflow-hidden rounded-2xl bg-primary text-primary-foreground shadow-lg">
+          <div className="relative flex flex-col gap-4 p-5 sm:gap-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.08]" style={{ backgroundImage: "url(/scoe-logo.png)", backgroundSize: "260px", backgroundRepeat: "no-repeat", backgroundPosition: "right -30px center" }} />
+            <div className="relative min-w-0">
+              <div className="mb-1 flex flex-wrap items-center gap-2 text-xs font-medium text-primary-foreground/80">
+                <span>{todayFormatted}</span><span>•</span>
+                <span className="rounded bg-white/20 px-1.5 py-0.5 font-semibold text-white">AY 2025-26</span>
+              </div>
+              <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">{greeting}, {activeProfile.name || student.name}!</h1>
+              <p className="mt-2 text-sm text-primary-foreground/85">{college.name} · College-wide · Institutional Oversight</p>
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded-full bg-white/15 px-2.5 py-1">ID: {staffId}</span>
+                <span className="rounded-full bg-accent px-2.5 py-1 font-semibold text-accent-foreground">{userRole}</span>
+              </div>
+            </div>
+            <div className="relative flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
+              <button onClick={() => navigate("/approvals")} className="w-full rounded-lg bg-white/15 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/25 sm:w-auto">
+                {summary.pendingApprovals ?? "—"} Pending Sanctions
+              </button>
+              <button onClick={() => navigate("/departments")} className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent/90 sm:w-auto">
+                Departments Overview
+              </button>
+            </div>
+          </div>
         </section>
         {summaryError && <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning-foreground">Live metrics could not be loaded. Check the API connection or contact the ERP administrator.</div>}
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -306,22 +328,34 @@ export function DashboardPage() {
         </section>
         <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card>
-            <CardHeader><CardTitle>Work queue</CardTitle><p className="text-xs text-muted-foreground">Review requests that are visible to your assigned role and department.</p></CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-center justify-between rounded-lg border border-border p-3"><span className="text-sm">Pending approvals</span><Badge>{summary.pendingApprovals}</Badge></div>
-              <div className="flex items-center justify-between rounded-lg border border-border p-3"><span className="text-sm">Pending tasks</span><Badge>{summary.pendingTasks}</Badge></div>
-              <button onClick={() => navigate("/approvals")} className="flex items-center gap-2 text-sm font-semibold text-primary hover:underline">Open approvals <ArrowRight className="size-4" /></button>
+            <CardHeader className="flex-row items-center justify-between pb-3">
+              <div><CardTitle>Department Strength</CardTitle><p className="text-xs text-muted-foreground">Active student enrolment by department</p></div>
+              <button onClick={() => navigate("/departments")} className="flex items-center gap-1 text-xs font-medium text-primary hover:underline">View details <ArrowRight className="size-3.5" /></button>
+            </CardHeader>
+            <CardContent>
+              {summaryLoading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading department strength…</p> : liveDepartmentStrength.length ? (
+                <div className="space-y-4 py-2">
+                  {liveDepartmentStrength.slice(0, 8).map((item) => {
+                    const amount = Number(item.students || 0);
+                    return <div key={item.department} className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-3 text-sm"><span className="font-medium">{item.name || item.department}</span><span className="font-semibold tabular-nums">{amount.toLocaleString("en-IN")}</span></div>
+                      <div className="h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.max(0, amount / maxDepartmentStrength * 100)}%` }} /></div>
+                    </div>;
+                  })}
+                </div>
+              ) : <p className="py-8 text-center text-sm text-muted-foreground">No active department enrolment data is available yet.</p>}
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle>Quick actions</CardTitle><p className="text-xs text-muted-foreground">Common institutional operations.</p></CardHeader>
-            <CardContent className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {[
-                ["Take attendance", "/classes", ClipboardCheck],
-                ["View timetable", "/timetable", CalendarHeart],
-                ["Academic records", "/academics", BookOpen],
-                ["Official circulars", "/notices", FileText],
-              ].map(([label, href, Icon]) => <button key={label} onClick={() => navigate(href)} className="flex items-center gap-2 rounded-lg border border-border p-3 text-left text-sm transition-colors hover:border-primary/40 hover:bg-muted/40"><Icon className="size-4 text-primary" />{label}</button>)}
+            <CardHeader><CardTitle>Work queue</CardTitle><p className="text-xs text-muted-foreground">Institutional items awaiting action.</p></CardHeader>
+            <CardContent className="space-y-3">
+              <button onClick={() => navigate("/approvals")} className="flex w-full items-center justify-between rounded-lg border border-border p-3 text-left transition-colors hover:border-warning/50 hover:bg-warning/5">
+                <span className="flex items-center gap-2 text-sm"><FileCheck className="size-4 text-warning-foreground" />Pending sanctions / approvals</span><Badge>{summary.pendingApprovals ?? "—"}</Badge>
+              </button>
+              <button onClick={() => navigate("/tasks")} className="flex w-full items-center justify-between rounded-lg border border-border p-3 text-left transition-colors hover:border-warning/50 hover:bg-warning/5">
+                <span className="flex items-center gap-2 text-sm"><CheckSquare className="size-4 text-warning-foreground" />Pending tasks</span><Badge>{summary.pendingTasks ?? "—"}</Badge>
+              </button>
+              <div className="rounded-lg bg-warning/10 px-3 py-2.5 text-xs text-warning-foreground">Items shown are limited to records visible to your institutional role.</div>
             </CardContent>
           </Card>
         </section>
