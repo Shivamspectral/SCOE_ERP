@@ -403,14 +403,12 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
       >
         {/* Sidebar Brand Header */}
         <div className="flex h-16 shrink-0 items-center gap-3 border-b border-sidebar-border px-4">
-          <div className="relative group/brand">
           <button
             onClick={() => {
               navigate("/dashboard");
               if (mobileOpen) onClose();
             }}
             className="flex items-center gap-3 text-left focus:outline-none"
-            aria-label="Open Executive Dashboard"
           >
             <div className="relative size-10 shrink-0 rounded-full bg-white p-0.5 shadow-sm ring-1 ring-border flex items-center justify-center overflow-hidden">
               <img
@@ -430,20 +428,8 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
               </div>
             )}
           </button>
-          {collapsed && (
-            <div className="absolute left-full top-0 z-[60] ml-0 hidden w-56 rounded-xl border border-sidebar-border bg-sidebar p-1.5 shadow-xl group-hover/brand:block group-focus-within/brand:block">
-              <button
-                onClick={() => { navigate("/dashboard"); if (mobileOpen) onClose(); }}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-              >
-                <LayoutDashboard className="size-4 shrink-0" />
-                <span>Executive Dashboard</span>
-              </button>
-            </div>
-          )}
-          </div>
           <button
-            onClick={onClose
+            onClick={onClose}
             className="ml-auto rounded-md p-1.5 text-muted-foreground hover:bg-muted lg:hidden"
             aria-label="Close menu"
           >
@@ -453,7 +439,7 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
 
         {/* Sidebar Nav Links */}
         <nav className="scrollbar-thin flex-1 space-y-2 overflow-y-auto px-3 py-4">
-          {navigationGroups.map((group) => {
+          {uniqueNavigationGroups.map((group) => {
             const groupActive = group.items.some(isItemActive);
             const GroupIcon = group.items[0]?.icon || LayoutDashboard;
 
@@ -474,7 +460,7 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
                   {!collapsed && <span className="min-w-0 flex-1 truncate">{group.title}</span>}
                 </div>
 
-                <div
+                {group.title !== "Executive Dashboard" && <div
                   className={`z-50 mt-1 overflow-hidden rounded-xl border border-sidebar-border/80 bg-sidebar p-1.5 shadow-md transition-[opacity,transform] duration-150 ease-out group-hover/nav:block group-focus-within/nav:block ${
                     collapsed
                       ? "absolute left-full top-0 ml-0 hidden w-64 origin-top-left opacity-0 translate-y-1 group-hover/nav:translate-y-0 group-hover/nav:opacity-100 group-focus-within/nav:translate-y-0 group-focus-within/nav:opacity-100"
@@ -505,7 +491,7 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
                       </button>
                     );
                   })}
-                </div>
+                </div>}
               </div>
             );
           })}
