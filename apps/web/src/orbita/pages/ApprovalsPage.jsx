@@ -158,7 +158,7 @@ export function ApprovalsPage() {
             Approvals & Sanctions Desk
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Review faculty leave, department budget sanctions, event clearances, and student requisitions.
+            Review department budget sanctions, event clearances, and student requisitions.
           </p>
         </div>
 
