@@ -19,6 +19,8 @@ export function DepartmentsPage() {
   const { departments, navigate } = usePortal();
 
   const [searchQuery, setSearchQuery] = useState("");
+  const maxStudents = Math.max(1, ...departments.map((d) => Number(d.studentCount || 0)));
+  const maxFaculty = Math.max(1, ...departments.map((d) => Number(d.facultyCount || 0)));
   const [selectedDept, setSelectedDept] = useState(null);
 
   const filteredDepts = departments.filter((d) =>
