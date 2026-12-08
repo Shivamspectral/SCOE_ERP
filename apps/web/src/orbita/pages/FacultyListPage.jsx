@@ -72,9 +72,6 @@ export function FacultyListPage() {
           <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Faculty Directory & Academic Workload
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Staff directory and available profile fields. Workload, research and cabin details appear only when recorded in the institutional system.
-          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -141,8 +138,8 @@ export function FacultyListPage() {
 
               <div className="mt-4 space-y-2 text-xs text-muted-foreground">
                 <p className="flex items-center gap-2">
-                  <BookOpen className="size-3.5 text-primary shrink-0" />
-                  <span className="font-medium text-foreground">{f.subject || "Not recorded"}</span>
+                  <Users className="size-3.5 text-primary shrink-0" />
+                  <span className="font-medium text-foreground">{f.designation || "Faculty"} · {f.dept || "Department not assigned"}</span>
                 </p>
                 <p className="flex items-center gap-2">
                   <Mail className="size-3.5 text-muted-foreground/70 shrink-0" />
@@ -150,7 +147,7 @@ export function FacultyListPage() {
                 </p>
                 <p className="flex items-center gap-2">
                   <MapPin className="size-3.5 text-muted-foreground/70 shrink-0" />
-                  <span>{f.cabin || "Not recorded"}</span>
+                  <span>{f.phone || "Phone not recorded"}</span>
                 </p>
               </div>
             </div>
@@ -207,19 +204,19 @@ export function FacultyListPage() {
                 <div className="rounded-lg bg-muted/40 p-2.5">
                   <span className="block text-muted-foreground">Theory Load</span>
                   <span className="font-display text-base font-bold text-foreground">
-                    {liveSession ? "—" : "8 hrs / wk"}
+                    Not recorded
                   </span>
                 </div>
                 <div className="rounded-lg bg-muted/40 p-2.5">
                   <span className="block text-muted-foreground">Lab Load</span>
                   <span className="font-display text-base font-bold text-foreground">
-                    {liveSession ? "—" : "12 hrs / wk"}
+                    Not recorded
                   </span>
                 </div>
                 <div className="rounded-lg bg-primary/10 p-2.5">
                   <span className="block text-primary font-medium">Total Workload</span>
                   <span className="font-display text-base font-bold text-primary">
-                    {liveSession ? "—" : "20 hrs / wk"}
+                    Not recorded
                   </span>
                 </div>
               </div>
@@ -239,7 +236,7 @@ export function FacultyListPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Research Publications:</span>
-                  <span className="font-semibold text-foreground">{liveSession ? "Not recorded" : "4 Scopus / IEEE Papers (sample)"}</span>
+                  <span className="font-semibold text-foreground">Not recorded</span>
                 </div>
               </div>
 
