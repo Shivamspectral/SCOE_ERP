@@ -44,7 +44,7 @@ export function DepartmentsPage() {
             Departments & Centres of Excellence
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Institutional overview of engineering branches, faculty strength, student strength, and research labs.
+            Live department directory with linked student and faculty strength.
           </p>
         </div>
 
@@ -105,9 +105,7 @@ export function DepartmentsPage() {
               </h3>
               {d.hod && <p className="text-xs text-muted-foreground">Head of Department: <span className="font-semibold text-foreground">{d.hod}</span></p>}
 
-              <p className="mt-3 text-xs text-muted-foreground/90 line-clamp-2 leading-relaxed">
-                {d.description || "Description not recorded"}
-              </p>
+              {d.description && <p className="mt-3 text-xs text-muted-foreground/90 line-clamp-2 leading-relaxed">{d.description}</p>}
 
               {/* Stats Grid */}
               <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-3 text-center text-xs">
@@ -128,9 +126,7 @@ export function DepartmentsPage() {
             </div>
 
             <div className="mt-5 flex items-center justify-between border-t border-border pt-3">
-              <span className="text-[11px] font-medium text-primary">
-                {d.accreditation || "Not recorded"}
-              </span>
+              <span />
               <button
                 onClick={() => setSelectedDept(d)}
                 className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
@@ -172,52 +168,10 @@ export function DepartmentsPage() {
                 {selectedDept.description}
               </div>
 
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-lg border border-border p-2.5 text-center">
-                  <span className="block text-muted-foreground">Approved Intake</span>
-                  <span className="font-display text-base font-bold text-foreground">
-                    {selectedDept.intake == null ? "—" : selectedDept.intake + " / yr"}
-                  </span>
-                </div>
-                <div className="rounded-lg border border-border p-2.5 text-center">
-                  <span className="block text-muted-foreground">Active Strength</span>
-                  <span className="font-display text-base font-bold text-foreground">
-                    {selectedDept.studentCount ?? "—"}
-                  </span>
-                </div>
-                <div className="rounded-lg border border-border p-2.5 text-center">
-                  <span className="block text-muted-foreground">Teaching Faculty</span>
-                  <span className="font-display text-base font-bold text-foreground">
-                    {selectedDept.facultyCount ?? "—"}
-                  </span>
-                </div>
-                <div className="rounded-lg border border-border p-2.5 text-center">
-                  <span className="block text-muted-foreground">Dedicated Labs</span>
-                  <span className="font-display text-base font-bold text-foreground">
-                    {selectedDept.labsCount ?? "—"}
-                  </span>
-                </div>
-              </div>
-
-              <div className="rounded-lg border border-border p-3 space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="font-medium text-foreground">Accreditation Status</span>
-                  <span className="rounded-full bg-success/15 px-2.5 py-0.5 font-semibold text-success">
-                    {selectedDept.accreditation || "Not recorded"}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="font-medium text-foreground">Average Term Attendance</span>
-                  <span className="font-semibold text-foreground">
-                    {selectedDept.avgAttendance == null ? "—" : selectedDept.avgAttendance + "%"}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="font-medium text-foreground">Overall Placement Track</span>
-                  <span className="font-semibold text-foreground">
-                    {selectedDept.avgPlacement == null ? "—" : selectedDept.avgPlacement + "%"}
-                  </span>
-                </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="rounded-lg border border-border p-2.5 text-center"><span className="block text-muted-foreground">Active Students</span><span className="font-display text-base font-bold text-foreground">{selectedDept.studentCount ?? 0}</span></div>
+                <div className="rounded-lg border border-border p-2.5 text-center"><span className="block text-muted-foreground">Faculty</span><span className="font-display text-base font-bold text-foreground">{selectedDept.facultyCount ?? 0}</span></div>
+                <div className="rounded-lg border border-border p-2.5 text-center"><span className="block text-muted-foreground">Total Staff</span><span className="font-display text-base font-bold text-foreground">{selectedDept.staffCount ?? 0}</span></div>
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-border">
