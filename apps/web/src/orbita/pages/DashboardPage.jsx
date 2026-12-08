@@ -276,6 +276,91 @@ export function DashboardPage() {
 
   const chartData = realSession ? [] : (isCollegeWide ? departmentStrength : attendanceTrend);
 
+  if (realSession && userRole === "HOD") {
+    const attendanceTrend = Array.isArray(summary.attendanceTrend) ? summary.attendanceTrend : [];
+    const maxTrendAttendance = Math.max(100, ...attendanceTrend.map((item) => Number(item.attendance || 0)));
+    const staffId = activeProfile.registration_id || activeProfile.employee_code || activeProfile.user_id || activeProfile.id || "—";
+    const hodMetrics = [
+      [Users, "Faculty Members", summary.faculty, "Active Computer Engineering faculty", "/faculty", "success"],
+      [GraduationCap, "Department Students", summary.students, "Active Computer Engineering enrolments", "/students", "primary"],
+      [Award, "Average CGPA", summary.averageCgpa == null ? "—" : Number(summary.averageCgpa).toFixed(2), "Verified department CGPA records", "/reports", "accent"],
+      [Building2, "Active Classes", summary.classes, "Computer Engineering classes", "/classes", "primary"],
+      [FileCheck, "Pending Approvals", summary.pendingApprovals, "Department requests awaiting action", "/approvals", "warning"],
+    ];
+    const chartPoints = attendanceTrend.map((item, index) => {
+      const x = 38 + index * (524 / Math.max(1, attendanceTrend.length - 1));
+      const y = 174 - (Math.max(0, Math.min(100, Number(item.attendance || 0))) * 1.35);
+      return { ...item, x, y };
+    });
+    return (
+      <div className="space-y-5 overflow-x-hidden pb-2 animate-fade-in-up sm:space-y-6">
+        <section className="overflow-hidden rounded-2xl bg-primary text-primary-foreground shadow-lg">
+          <div className="relative flex flex-col gap-4 p-5 sm:gap-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.08]" style={{ backgroundImage: "url(/scoe-logo.png)", backgroundSize: "260px", backgroundRepeat: "no-repeat", backgroundPosition: "right -30px center" }} />
+            <div className="relative min-w-0">
+              <div className="mb-1 flex flex-wrap items-center gap-2 text-xs font-medium text-primary-foreground/80">
+                <span>{todayFormatted}</span><span>•</span>
+                <span className="rounded bg-white/20 px-1.5 py-0.5 font-semibold text-white">AY 2025-26</span>
+              </div>
+              <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">{greeting}, {activeProfile.name || student.name}!</h1>
+              <p className="mt-2 text-sm text-primary-foreground/85">{college.name} · Computer Engineering · Department Oversight</p>
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded-full bg-white/15 px-2.5 py-1">ID: {staffId}</span>
+                <span className="rounded-full bg-accent px-2.5 py-1 font-semibold text-accent-foreground">{userRole}</span>
+              </div>
+            </div>
+            <div className="relative flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
+              <button onClick={() => navigate("/approvals")} className="w-full rounded-lg bg-white/15 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/25 sm:w-auto">
+                {summary.pendingApprovals ?? "—"} Pending Sanctions
+              </button>
+              <button onClick={() => navigate("/reports")} className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent/90 sm:w-auto">
+                Department Reports
+              </button>
+            </div>
+          </div>
+        </section>
+        {summaryError && <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning-foreground">Department metrics could not be loaded. Check the API connection or contact the ERP administrator.</div>}
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {hodMetrics.map(([icon, label, value, detail, href, tone]) => (
+            <MetricCard key={label} icon={icon} label={label} value={summaryLoading ? "…" : (value ?? "—")} detail={detail} onClick={() => navigate(href)} tone={tone} />
+          ))}
+        </section>
+        <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card>
+            <CardHeader className="flex-row items-center justify-between pb-3">
+              <div><CardTitle>Department Attendance Trend</CardTitle><p className="text-xs text-muted-foreground">Verified attendance across Computer Engineering sessions</p></div>
+              <button onClick={() => navigate("/attendance")} className="flex items-center gap-1 text-xs font-medium text-primary hover:underline">View details <ArrowRight className="size-3.5" /></button>
+            </CardHeader>
+            <CardContent>
+              {summaryLoading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading department attendance…</p> : chartPoints.length ? (
+                <div className="h-56 w-full min-w-0">
+                  <svg viewBox="0 0 600 220" role="img" aria-label="Computer Engineering department attendance trend" className="h-56 w-full overflow-visible">
+                    {[40, 80, 120, 160].map((y) => <line key={y} x1="28" y1={y} x2="580" y2={y} stroke="currentColor" strokeOpacity=".12" strokeDasharray="4 5" />)}
+                    <polygon points={`28,180 ${chartPoints.map((item) => `${item.x},${item.y}`).join(" ")} 566,180`} fill="#4671b7" fillOpacity=".12" />
+                    <polyline points={chartPoints.map((item) => `${item.x},${item.y}`).join(" ")} fill="none" stroke="#4671b7" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                    {chartPoints.map((item, index) => <g key={item.week || index}><circle cx={item.x} cy={item.y} r="4" fill="#4671b7" /><text x={item.x} y="204" fontSize="10" fill="currentColor" textAnchor="middle" opacity=".7">{item.week || ""}</text><text x={item.x} y={Math.max(14, item.y - 12)} fontSize="10" fill="currentColor" textAnchor="middle">{Number(item.attendance).toFixed(1)}%</text></g>)}
+                  </svg>
+                </div>
+              ) : <p className="py-8 text-center text-sm text-muted-foreground">No verified attendance records are available for Computer Engineering yet.</p>}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>Department Work Queue</CardTitle><p className="text-xs text-muted-foreground">Items awaiting action within Computer Engineering.</p></CardHeader>
+            <CardContent className="space-y-3">
+              <button onClick={() => navigate("/approvals")} className="flex w-full items-center justify-between rounded-lg border border-border p-3 text-left transition-colors hover:border-warning/50 hover:bg-warning/5">
+                <span className="flex items-center gap-2 text-sm"><FileCheck className="size-4 text-warning-foreground" />Pending sanctions / approvals</span><Badge>{summary.pendingApprovals ?? "—"}</Badge>
+              </button>
+              <button onClick={() => navigate("/tasks")} className="flex w-full items-center justify-between rounded-lg border border-border p-3 text-left transition-colors hover:border-warning/50 hover:bg-warning/5">
+                <span className="flex items-center gap-2 text-sm"><CheckSquare className="size-4 text-warning-foreground" />Pending department tasks</span><Badge>{summary.pendingTasks ?? "—"}</Badge>
+              </button>
+              <div className="rounded-lg bg-muted px-3 py-2.5 text-xs text-muted-foreground">All figures are limited to active Computer Engineering records.</div>
+            </CardContent>
+          </Card>
+        </section>
+      </div>
+    );
+  }
+
   if (realSession) {
     const liveMetrics = [
       [Users, "Active staff", summary.faculty, "Active role assignments", "/faculty", "success"],
