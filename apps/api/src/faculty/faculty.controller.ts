@@ -19,7 +19,7 @@ export class FacultyController {
 
     const { data: assignments, error: assignmentsError } = await client.from('role_assignments')
       .select('user_id,department_id').eq('institution_id', actor.institution_id)
-      .eq('role', 'faculty').eq('status', 'active');
+      .in('role', ['faculty', 'hod']).eq('status', 'active');
     if (assignmentsError) throw assignmentsError;
     const facultyAssignments = assignments ?? [];
     const facultyIds = [...new Set(facultyAssignments.map((row) => row.user_id))];
@@ -59,10 +59,11 @@ export class FacultyController {
         department_id: departmentId,
         department,
         dept: department?.name || '',
-        role: 'Faculty',
+        role: facultyAssignments.some((row) => row.user_id === profile.user_id && row.role === 'hod') ? 'HOD' : 'Faculty',
         roleAssignmentDepartmentId: assignment?.department_id ?? null,
       };
     });
+    rows.sort((a, b) => (a.department?.name || '').localeCompare(b.department?.name || '', 'en', { sensitivity: 'base' }) || (a.name || '').localeCompare(b.name || '', 'en', { sensitivity: 'base' }));
     return { data: rows, count: rows.length };
   }
 }
