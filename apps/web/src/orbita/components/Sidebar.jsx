@@ -97,47 +97,23 @@ export function getNavigationForRole(role) {
 
   if (role === "HOD") {
     return [
-      {
-        title: "Overview",
-        items: [
-          { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, tooltip: "Department command center" },
-        ],
-      },
+      { title: "Overview", items: [{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, tooltip: "Department command center" }] },
       {
         title: "Department Management",
         items: [
-          { label: "Department Overview", href: "/department", icon: Building2, tooltip: "Labs, intake & accreditation", aliases: ["/departments"] },
-          { label: "Faculty & Workload", href: "/faculty", icon: Users, tooltip: "Teaching staff workload & cabins" },
-          { label: "Student Directory", href: "/students", icon: Users, tooltip: "Department student strength" },
-          { label: "Department Attendance", href: "/attendance", icon: ClipboardCheck, tooltip: "Attendance & defaulters list" },
-          { label: "Assignments & Evaluation", href: "/assignments", icon: FileText, tooltip: "Department assignments and assessment progress" },
-          { label: "Mentor–Mentee Oversight", href: "/mentoring", icon: Users, tooltip: "Department mentor assignments and counselling follow-ups" },
-        ],
-      },
-      {
-        title: "Governance & Sanctions",
-        items: [
-          { label: "Approvals & Requisitions", href: "/approvals", icon: FileCheck, tooltip: "Pending sanctions & clearances" },
-          { label: "Results & SPPU Marks", href: "/examinations", icon: GraduationCap, tooltip: "Result analysis & pass rates" },
-          { label: "NBA & Audit Reports", href: "/reports", icon: FileSpreadsheet, tooltip: "Accreditation & SAR documentation" },
-        ],
-      },
-      {
-        title: "Campus & Services",
-        items: [
+          { label: "Department Overview", href: "/department", icon: Building2, tooltip: "Department profile, labs and resources", aliases: ["/departments"] },
+          { label: "Faculty & Workload", href: "/faculty", icon: Users, tooltip: "Department faculty directory and workload" },
+          { label: "Student Directory", href: "/students", icon: Users, tooltip: "Department student records" },
+          { label: "Department Attendance", href: "/attendance", icon: ClipboardCheck, tooltip: "Department attendance records" },
           { label: "Timetable Schedule", href: "/timetable", icon: CalendarDays, tooltip: "Department timetable" },
-          { label: "Events & Fests", href: "/events", icon: CalendarHeart, tooltip: "Innovatia & symposiums" },
-          { label: "Feedback & Grievances", href: "/feedback", icon: LifeBuoy, tooltip: "Student welfare & support desk", aliases: ["/support"] },
+          { label: "Feedback & Grievances", href: "/feedback", icon: LifeBuoy, tooltip: "Department feedback and student support", aliases: ["/support"] },
           { label: "Notices & Circulars", href: "/notices", icon: Bell, tooltip: "Department circulars", aliases: ["/notifications"] },
         ],
       },
-      {
-        title: "System",
-        items: [
-          { label: "HOD Profile", href: "/profile", icon: UserRound, tooltip: "Officer identity & credentials" },
-          { label: "Settings", href: "/settings", icon: Settings, tooltip: "Preferences & security" },
-        ],
-      },
+      { title: "System", items: [
+        { label: "HOD Profile", href: "/profile", icon: UserRound, tooltip: "HOD identity and credentials" },
+        { label: "Settings", href: "/settings", icon: Settings, tooltip: "Preferences and security" },
+      ] },
     ];
   }
 
@@ -299,7 +275,7 @@ export function getNavigationForRole(role) {
 export function Sidebar({ collapsed, mobileOpen, onClose }) {
   const { currentRoute, navigate, userRole } = usePortal();
 
-  const staffOperationsRoles = ["Faculty", "Staff", "HOD", "Principal", "Vice-Principal", "Super Admin", "Coordinator", "Administrator", "HR", "Librarian", "Finance", "Placement Officer", "IQAC Coordinator", "Admissions Officer", "Exam Cell"];
+  const staffOperationsRoles = ["Faculty", "Staff", "Principal", "Vice-Principal", "Super Admin", "Coordinator", "Administrator", "HR", "Librarian", "Finance", "Placement Officer", "IQAC Coordinator", "Admissions Officer", "Exam Cell"];
   const navigationGroups = [
     ...getNavigationForRole(userRole),
     ...(staffOperationsRoles.includes(userRole) ? [{
