@@ -61,7 +61,7 @@ export class DepartmentsController {
 
     const facultyCounts = new Map<string, number>();
     const hodNamesByDepartment = new Map<string, string>();
-    const profileNames = new Map((hodProfilesResult.data ?? []).map((profile) => [profile.user_id, profile.full_name]));
+    const profileNames = new Map([...(profilesResult.data ?? []), ...(hodProfilesResult.data ?? [])].map((profile) => [profile.user_id, profile.full_name]));
     for (const assignment of assignmentsResult.data ?? []) {
       if (!assignment.department_id) continue;
       if (assignment.role === 'faculty') {
