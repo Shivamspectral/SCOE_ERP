@@ -4,7 +4,7 @@ export const college = {
   trust: "Chanakya Education Society (CAYMET)",
   motto: "॥ ज्ञानम सर्वार्थ साधनम् ॥",
   short: "SCOE",
-  system: "Student Council & College Management System",
+  system: "Siddhant College of Engineering ERP System",
   developer: "ASTRA Developers Team",
   academicYear: "2025-26",
   semester: "Semester V",
