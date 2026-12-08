@@ -163,7 +163,6 @@ export function getNavigationForRole(role) {
           { label: "Approvals & Sanctions", href: "/approvals", icon: FileCheck, tooltip: "Sanctions, budgets, requisitions & grievances" },
           { label: "Grievance Redressal Desk", href: "/feedback", icon: LifeBuoy, tooltip: "Institutional grievances & escalation desk", aliases: ["/support"] },
           { label: "Finance & Fees", href: "/finance", icon: Wallet, tooltip: "Staff fee invoices and payment ledger" },
-          { label: "Reports & Accreditations", href: "/reports", icon: FileSpreadsheet, tooltip: "SPPU, NBA & NAAC audit files" },
         ],
       },
       {
