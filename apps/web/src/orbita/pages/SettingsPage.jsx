@@ -79,8 +79,6 @@ export function SettingsPage() {
         subtitle="Manage communication channels, attendance alerts and security credentials"
       />
 
-      <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-foreground" role="status">{liveSession ? "Notification preferences are saved to your staff account. Email/SMS delivery integrations are not connected, so saving preferences does not send messages." : "Demo changes are temporary and reset when the page reloads."}</div>
-
       <Card className="max-w-2xl">
         <CardHeader>
           <CardTitle>Notification Preferences</CardTitle>
