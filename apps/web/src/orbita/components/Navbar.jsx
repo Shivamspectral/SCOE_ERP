@@ -497,8 +497,12 @@ export function Navbar({ onMenuClick, onCollapseToggle, collapsed }) {
               <div className="p-1.5 space-y-0.5">
                 {[
                   { label: "My Profile & ID Card", icon: UserRound, href: "/profile" },
-                  { label: "Attendance Summary", icon: ClipboardCheck, href: "/attendance" },
-                  { label: "Official Documents", icon: FileBadge, href: "/documents" },
+                  ...(userRole === "Principal" || userRole === "Vice-Principal"
+                    ? []
+                    : [
+                        { label: "Attendance Summary", icon: ClipboardCheck, href: "/attendance" },
+                        { label: "Official Documents", icon: FileBadge, href: "/documents" },
+                      ]),
                   { label: "Account Settings", icon: Settings, href: "/settings" },
                 ].map((item) => {
                   const ItemIcon = item.icon;
