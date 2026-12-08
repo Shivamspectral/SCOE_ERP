@@ -446,7 +446,7 @@ export function DashboardPage() {
           : userRole === "HOD"
             ? [["Students", Users, "/students"], ["Faculty", Users, "/faculty"], ["Attendance", ClipboardCheck, "/attendance"], ["Approvals", FileCheck, "/approvals"], ["Reports", FileText, "/reports"], ["Notices", Bell, "/notices"]]
             : isCollegeWide
-              ? [["Departments", Building2, "/departments"], ["Students", Users, "/students"], ["Faculty", Users, "/faculty"], ["Approvals", FileCheck, "/approvals"], ["Reports", FileText, "/reports"], ["Notices", Bell, "/notices"]]
+              ? [["Departments", Building2, "/departments"], ["Faculty", Users, "/faculty"], ["Approvals", FileCheck, "/approvals"], ["Reports", FileText, "/reports"], ["Notices", Bell, "/notices"]]
               : [["Timetable", ClipboardCheck, "/timetable"], ["Attendance", ClipboardCheck, "/attendance"], ["Events", CalendarHeart, "/events"], ["Council", MapPin, "/student-council"], ["Support", LifeBuoy, "/feedback"], ["Examinations", GraduationCap, "/examinations"]]
         ).map(([label, Icon, href]) => <button key={label} onClick={() => navigate(href)} className="flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card p-3 text-center hover:border-primary/40 hover:shadow-sm sm:p-4"><div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary sm:size-10"><Icon className="size-5" /></div><span className="max-w-full truncate text-xs font-semibold">{label}</span></button>)}
       </section>
