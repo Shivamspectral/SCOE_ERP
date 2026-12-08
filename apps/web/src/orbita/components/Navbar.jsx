@@ -195,7 +195,7 @@ export function Navbar({ onMenuClick, onCollapseToggle, collapsed }) {
   const accountName = activeProfile?.name || student?.name || "Account";
   const studentInitials = accountName
     .trim()
-    .split(/\\s+/)
+    .split(/\s+/)
     .filter(Boolean)
     .map((p) => p[0])
     .join("")
