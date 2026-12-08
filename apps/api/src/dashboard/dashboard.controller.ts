@@ -37,6 +37,11 @@ export class DashboardController {
     // HOD dashboards are intentionally restricted to the Computer Engineering
     // department. Resolve the department and the caller's active HOD assignment
     // from trusted database records rather than browser-supplied role data.
+    const { data: callerHodRoles, error: callerHodRolesError } = await client.from('role_assignments')
+      .select('department_id').eq('user_id', request.authUser!.id).eq('role', 'hod').eq('status', 'active');
+    if (callerHodRolesError) throw callerHodRolesError;
+    const isHod = (callerHodRoles ?? []).length > 0;
+
     const { data: department, error: departmentError } = await client.from('departments')
       .select('id,institution_id,code,name,status')
       .eq('code', 'COMP').eq('status', 'active').maybeSingle();
@@ -53,10 +58,14 @@ export class DashboardController {
       : { data: null, error: null };
     if (assignmentError) throw assignmentError;
 
-    if (
-      department && profile?.status === 'active' &&
-      profile.institution_id === department.institution_id && hodAssignment
-    ) {
+    if (isHod && (
+      !department || profile?.status !== 'active' ||
+      profile.institution_id !== department.institution_id || !hodAssignment
+    )) {
+      throw new ForbiddenException('The HOD dashboard is not configured for the active Computer Engineering assignment');
+    }
+
+    if (isHod) {
       const departmentId = department.id;
       const count = async (table: string, filters: Record<string, unknown> = {}) => {
         let query: any = client.from(table).select('id', { count: 'exact', head: true }).eq('department_id', departmentId);
