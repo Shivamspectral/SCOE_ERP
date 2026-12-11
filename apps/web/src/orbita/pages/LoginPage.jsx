@@ -156,11 +156,18 @@ export function LoginPage() {
   };
 
   return (
-    <main className="relative grid min-h-screen place-items-center overflow-hidden bg-cream p-4 sm:p-6">
-      <div aria-hidden="true" className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "linear-gradient(110deg, rgba(12,18,24,.48), rgba(12,18,24,.22)), url(/scoe-campus.jpg)" }} />
-      <div className="relative z-10 grid w-full max-w-5xl overflow-hidden rounded-2xl border border-white/30 bg-card/95 shadow-2xl backdrop-blur-sm md:grid-cols-2">
+    <main
+      className="grid min-h-screen place-items-center bg-cream p-4 sm:p-6"
+      style={{
+        backgroundImage: "url('/f2113ed5-f02a-4472-b3dc-798a2303bd0d.png')",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+      }}
+    >
+      <div className="grid w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-card shadow-2xl md:grid-cols-2">
         {/* Left Branding Panel */}
-        <div className="relative flex flex-col justify-center gap-6 bg-primary/85 p-8 text-primary-foreground backdrop-blur-sm sm:p-10">
+        <div className="relative flex flex-col justify-center gap-6 bg-primary p-8 text-primary-foreground sm:p-10">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 opacity-[0.06]"
@@ -213,7 +220,7 @@ export function LoginPage() {
         </div>
 
         {/* Right Form Panel */}
-        <div className="relative flex flex-col justify-center bg-card/90 p-8 backdrop-blur-md sm:p-10">
+        <div className="flex flex-col justify-center p-8 sm:p-10 bg-card relative">
           <h2 className="font-display text-2xl font-bold text-foreground">
             {mode === "activate" ? "Request staff access" : "Sign in to your account"}
           </h2>
