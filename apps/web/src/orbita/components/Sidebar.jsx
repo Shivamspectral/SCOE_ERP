@@ -105,24 +105,21 @@ export function getNavigationForRole(role) {
           { label: "Faculty & Workload", href: "/faculty", icon: Users, tooltip: "Department faculty directory and workload" },
           { label: "Student Directory", href: "/students", icon: Users, tooltip: "Department student records" },
           { label: "Department Attendance", href: "/attendance", icon: ClipboardCheck, tooltip: "Department attendance records" },
-          { label: "Exam and Results", href: "/examinations", icon: GraduationCap, tooltip: "Department examination schedules and published results" },
-          { label: "Timetable Schedule", href: "/timetable", icon: CalendarDays, tooltip: "Department timetable" },
-          { label: "Feedback & Grievances", href: "/feedback", icon: LifeBuoy, tooltip: "Department feedback and student support", aliases: ["/support"] },
-          { label: "Notices & Circulars", href: "/notices", icon: Bell, tooltip: "Department circulars", aliases: ["/notifications"] },
         ],
       },
       {
         title: "Governance & Sanctions",
         items: [
           { label: "Approvals & Sanctions", href: "/approvals", icon: FileCheck, tooltip: "Department requests, approvals and sanctions" },
+          { label: "Exam and Results", href: "/examinations", icon: GraduationCap, tooltip: "Department examination schedules and published results" },
         ],
       },
       {
         title: "Campus & Services",
         items: [
-          { label: "Library", href: "/library", icon: Library, tooltip: "Library catalogue and circulation" },
-          { label: "Facilities & Repairs", href: "/work-orders", icon: LifeBuoy, tooltip: "Campus facilities and maintenance requests" },
-          { label: "Sports Facilities", href: "/sports-facilities", icon: Trophy, tooltip: "Sports grounds, courts and facilities" },
+          { label: "Timetable Schedule", href: "/timetable", icon: CalendarDays, tooltip: "Department timetable" },
+          { label: "Feedback & Grievances", href: "/feedback", icon: LifeBuoy, tooltip: "Department feedback and student support", aliases: ["/support"] },
+          { label: "Notices & Circulars", href: "/notices", icon: Bell, tooltip: "Department circulars", aliases: ["/notifications"] },
         ],
       },
       { title: "System", items: [
@@ -290,7 +287,7 @@ export function getNavigationForRole(role) {
 export function Sidebar({ collapsed, mobileOpen, onClose }) {
   const { currentRoute, navigate, userRole } = usePortal();
 
-  const staffOperationsRoles = ["Faculty", "Staff", "Principal", "Vice-Principal", "Super Admin", "Coordinator", "Administrator", "HR", "Librarian", "Finance", "Placement Officer", "IQAC Coordinator", "Admissions Officer", "Exam Cell"];
+  const staffOperationsRoles = ["Faculty", "Staff", "HOD", "Principal", "Vice-Principal", "Super Admin", "Coordinator", "Administrator", "HR", "Librarian", "Finance", "Placement Officer", "IQAC Coordinator", "Admissions Officer", "Exam Cell"];
   const navigationGroups = [
     ...getNavigationForRole(userRole),
     ...(staffOperationsRoles.includes(userRole) ? [{
@@ -345,6 +342,7 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
     .map((group) => group.title !== "Operations & Governance" ? group : ({
       ...group,
       items: group.items.filter((item) => {
+        if (userRole === "HOD") return true;
         if (item.href === "/institution-settings") return leadershipRoles.includes(userRole);
         if (item.href === "/visitors") return leadershipRoles.includes(userRole) || userRole === "Staff";
         if (item.href === "/budgets") return leadershipRoles.includes(userRole) || userRole === "HOD" || userRole === "Staff";
