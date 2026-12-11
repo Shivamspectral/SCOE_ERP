@@ -76,6 +76,17 @@ export class AcademicController {
     if (classId) query = query.eq('class_id', classId);
     if (departmentId) query = query.eq('department_id', departmentId);
     if (status && ['active','archived'].includes(status)) query = query.eq('status', status);
+    const { data: facultyRoles, error: facultyRolesError } = await client.from('role_assignments')
+      .select('id').eq('user_id', request.authUser!.id).eq('role', 'faculty').eq('status', 'active').limit(1);
+    if (facultyRolesError) throw facultyRolesError;
+    if (facultyRoles?.length) {
+      const { data: timetableRows, error: timetableError } = await client.from('timetable_entries')
+        .select('subject').eq('faculty_id', request.authUser!.id).eq('status', 'active').limit(1000);
+      if (timetableError) throw timetableError;
+      const assignedSubjects = [...new Set((timetableRows ?? []).map((row) => String(row.subject ?? '').trim()).filter(Boolean))];
+      if (!assignedSubjects.length) return { data: [], count: 0 };
+      query = query.in('name', assignedSubjects);
+    }
     const { data, error } = await query;
     if (error) throw error;
     return { data: data ?? [], count: data?.length ?? 0 };
@@ -88,6 +99,10 @@ export class AcademicController {
       .select('id,institution_id,department_id,faculty_id,subject,cohort,room,day_of_week,starts_at,ends_at,status,created_by,created_at,updated_at,departments(name,code)')
       .eq('status', 'active').order('day_of_week', { ascending: true }).order('starts_at', { ascending: true }).limit(500);
     if (departmentId) query = query.eq('department_id', departmentId);
+    const { data: facultyRoles, error: facultyRolesError } = await client.from('role_assignments')
+      .select('id').eq('user_id', request.authUser!.id).eq('role', 'faculty').eq('status', 'active').limit(1);
+    if (facultyRolesError) throw facultyRolesError;
+    if (facultyRoles?.length) query = query.eq('faculty_id', request.authUser!.id);
     const day = Number.parseInt(rawDay ?? '', 10);
     if (day >= 1 && day <= 7) query = query.eq('day_of_week', day);
     const { data, error } = await query;
@@ -151,6 +166,10 @@ export class AcademicController {
       .select('id,institution_id,department_id,faculty_id,subject,unit,planned_hours,completed_hours,review_status,updated_by,created_at,updated_at,departments(name,code)')
       .order('updated_at', { ascending: false }).limit(300);
     if (departmentId) query = query.eq('department_id', departmentId);
+    const { data: facultyRoles, error: facultyRolesError } = await client.from('role_assignments')
+      .select('id').eq('user_id', request.authUser!.id).eq('role', 'faculty').eq('status', 'active').limit(1);
+    if (facultyRolesError) throw facultyRolesError;
+    if (facultyRoles?.length) query = query.eq('faculty_id', request.authUser!.id);
     if (status && ['draft','submitted','reviewed','returned'].includes(status)) query = query.eq('review_status', status);
     const { data, error } = await query;
     if (error) throw error;

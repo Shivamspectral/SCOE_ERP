@@ -76,8 +76,7 @@ export function AttendancePage() {
       setSessionRecords([
         { id: "preview-record-1", academic_students: { roll_number: "01", full_name: "Sample Student One" }, attendance_status: "present" },
         { id: "preview-record-2", academic_students: { roll_number: "02", full_name: "Sample Student Two" }, attendance_status: "absent" },
-        { id: "preview-record-3", academic_students: { roll_number: "03", full_name: "Sample Student Three" }, attendance_status: "late" },
-      ]);
+            ]);
       return;
     }
     setRecordsLoading(true);
@@ -140,7 +139,7 @@ export function AttendancePage() {
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Sessions in scope</p><p className="mt-1 text-2xl font-bold text-foreground">{reviewSessions.length}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Awaiting review</p><p className="mt-1 text-2xl font-bold text-foreground">{pendingReview.length}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Verified sessions</p><p className="mt-1 text-2xl font-bold text-foreground">{verifiedCount}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Overall attendance rate</p><p className="mt-1 text-2xl font-bold text-foreground">{summary?.attendanceRatePercent == null ? "—" : `${summary.attendanceRatePercent}%`}</p><p className="mt-1 text-xs text-muted-foreground">Present and late records</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Overall attendance rate</p><p className="mt-1 text-2xl font-bold text-foreground">{summary?.attendanceRatePercent == null ? "—" : `${summary.attendanceRatePercent}%`}</p><p className="mt-1 text-xs text-muted-foreground">Present records</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Absent records</p><p className="mt-1 text-2xl font-bold text-foreground">{summary?.absent == null ? "—" : summary.absent.toLocaleString("en-IN")}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total attendance entries</p><p className="mt-1 text-2xl font-bold text-foreground">{summary?.totalRecords == null ? "—" : summary.totalRecords.toLocaleString("en-IN")}</p></CardContent></Card>
       </div>}

@@ -80,7 +80,7 @@ export function FacultyClassesPage() {
   const currentClass = availableClasses.find((item) => item.id === selectedClassId) || availableClasses[0] || {
     id: "", courseName: "No class assigned", courseCode: "", division: "—", branch: "", year: "",
   };
-  const currentRoster = liveSession ? liveRoster : demoAttendanceSheet;
+  const currentRoster = liveSession ? liveRoster : demoAttendanceSheet.map((student) => ({ ...student, status: ["Present", "Absent"].includes(student.status) ? student.status : "Pending" }));
 
   useEffect(() => {
     if (!liveSession || !selectedClassId || !liveClasses?.some((item) => item.id === selectedClassId)) return;
@@ -96,7 +96,7 @@ export function FacultyClassesPage() {
       const records = openSession ? await attendanceApi.records(openSession.id) : [];
       if (cancelled) return;
       const recordMap = new Map((Array.isArray(records) ? records : []).map((record) => [record.student_id, record]));
-      const statusMap = { present: "Present", absent: "Absent", late: "Late", excused: "Excused", on_duty: "On Duty" };
+      const statusMap = { present: "Present", absent: "Absent" };
       setLiveRoster((Array.isArray(students) ? students : []).map((student) => {
         const record = recordMap.get(student.id);
         return {
@@ -104,7 +104,7 @@ export function FacultyClassesPage() {
           name: student.full_name,
           rollNo: student.roll_number,
           branch: student.departments?.name || currentClass.branch || "",
-          status: statusMap[record?.attendance_status] || "Pending",
+          status: statusMap[record?.attendance_status] || (record?.attendance_status ? "Absent" : "Pending"),
           attendance: "",
           note: record?.note || "",
           recordId: record?.id || null,
@@ -143,7 +143,6 @@ export function FacultyClassesPage() {
 
   const presentCount = currentRoster.filter((s) => s.status === "Present").length;
   const absentCount = currentRoster.filter((s) => s.status === "Absent").length;
-  const lateCount = currentRoster.filter((s) => s.status === "Late").length;
   const attendanceRate = currentRoster.length ? Math.round((presentCount / currentRoster.length) * 100) : 0;
 
   const handleSave = async () => {
@@ -156,7 +155,7 @@ export function FacultyClassesPage() {
         toast({ title: "Attendance incomplete", description: "Mark each student before saving the session.", variant: "warning" });
         return;
       }
-      const statusMap = { Present: "present", Absent: "absent", Late: "late", Excused: "excused", "On Duty": "on_duty" };
+      const statusMap = { Present: "present", Absent: "absent" };
       try {
         let sessionRecord = liveAttendanceSession;
         if (!sessionRecord) {
@@ -377,10 +376,6 @@ export function FacultyClassesPage() {
             <span className="block text-[11px] font-medium text-destructive">Absent</span>
             <span className="font-display text-lg font-bold text-destructive">{absentCount}</span>
           </div>
-          <div className="rounded-lg border border-warning/30 bg-warning/10 px-3.5 py-1.5 text-center">
-            <span className="block text-[11px] font-medium text-warning-foreground">Late</span>
-            <span className="font-display text-lg font-bold text-warning-foreground">{lateCount}</span>
-          </div>
           <div className="rounded-lg border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-center">
             <span className="block text-[11px] font-medium text-primary">Session Rate</span>
             <span className="font-display text-lg font-bold text-primary">{attendanceRate}%</span>
@@ -405,7 +400,7 @@ export function FacultyClassesPage() {
 
           {/* Status Filter Tabs */}
           <div className="flex rounded-lg border border-border bg-muted/40 p-0.5">
-            {["All", "Present", "Absent", "Late"].map((st) => (
+            {["All", "Present", "Absent"].map((st) => (
               <button
                 key={st}
                 onClick={() => setStatusFilter(st)}
@@ -488,14 +483,11 @@ export function FacultyClassesPage() {
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                           s.status === "Present"
                             ? "bg-success/15 text-success"
-                            : s.status === "Absent"
-                            ? "bg-destructive/15 text-destructive"
-                            : "bg-warning/15 text-warning-foreground"
+                            : "bg-destructive/15 text-destructive"
                         }`}
                       >
                         {s.status === "Present" && <CheckCircle2 className="size-3" />}
                         {s.status === "Absent" && <XCircle className="size-3" />}
-                        {s.status === "Late" && <Clock className="size-3" />}
                         <span>{s.status}</span>
                       </span>
                     </td>
@@ -522,17 +514,6 @@ export function FacultyClassesPage() {
                           title="Mark Absent"
                         >
                           A
-                        </button>
-                        <button
-                          onClick={() => handleToggle(s.id, "Late")}
-                          className={`rounded px-2.5 py-1 text-xs font-bold transition-colors ${
-                            s.status === "Late"
-                              ? "bg-warning text-warning-foreground shadow-sm"
-                              : "text-muted-foreground hover:bg-muted"
-                          }`}
-                          title="Mark Late"
-                        >
-                          L
                         </button>
                       </div>
                     </td>

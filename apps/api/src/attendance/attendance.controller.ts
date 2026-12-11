@@ -21,7 +21,7 @@ export class AttendanceController {
   async summary(@Req() request: AuthenticatedRequest) {
     const client = this.db.forRequest(request);
     const hodDepartmentId = await this.hodDepartmentId(client, request.authUser!.id);
-    const countStatus = async (status: 'present' | 'absent' | 'late' | 'excused') => {
+    const countStatus = async (status: 'present' | 'absent') => {
       let query = client.from('attendance_records')
         .select('id,attendance_sessions!inner(status,department_id)', { count: 'exact', head: true })
         .in('attendance_sessions.status', ['submitted','verified'])
@@ -31,17 +31,13 @@ export class AttendanceController {
       if (error) throw error;
       return count ?? 0;
     };
-    const [present, absent, late, excused] = await Promise.all([
-      countStatus('present'), countStatus('absent'), countStatus('late'), countStatus('excused'),
-    ]);
-    const total = present + absent + late + excused;
+    const [present, absent] = await Promise.all([countStatus('present'), countStatus('absent')]);
+    const total = present + absent;
     return {
       totalRecords: total,
       present,
       absent,
-      late,
-      excused,
-      attendanceRatePercent: total ? Math.round(((present + late) / total) * 1000) / 10 : null,
+      attendanceRatePercent: total ? Math.round((present / total) * 1000) / 10 : null,
     };
   }
 

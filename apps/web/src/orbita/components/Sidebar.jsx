@@ -48,7 +48,6 @@ export function getNavigationForRole(role) {
         items: [
           { label: "My Classes & Attendance", href: "/classes", icon: ClipboardCheck, tooltip: "Course batches & daily roll call" },
           { label: "Attendance Review Status", href: "/attendance", icon: ClipboardCheck, tooltip: "Read your submitted sessions and review decisions" },
-          { label: "Assignments & Evaluation", href: "/assignments", icon: FileText, tooltip: "Class assignments, grading and feedback" },
           { label: "Exams & Marks Entry", href: "/marks", icon: GraduationCap, tooltip: "In-sem & end-sem continuous evaluation" },
           { label: "Mentoring & TG", href: "/mentoring", icon: Users, tooltip: "Teacher-guardian mentee counselling" },
           { label: "Tasks & Responsibilities", href: "/tasks", icon: CheckSquare, tooltip: "Syllabus deadlines & accreditation tasks" },
@@ -65,8 +64,7 @@ export function getNavigationForRole(role) {
       {
         title: "Governance & Campus",
         items: [
-          { label: "Approvals & Leave", href: "/approvals", icon: FileCheck, tooltip: "Sanctions, leave & requisitions" },
-          { label: "Departments", href: "/departments", icon: Building2, tooltip: "Departmental labs & resources" },
+          { label: "Leave", href: "/leave", icon: CalendarDays, tooltip: "Apply for and track staff leave" },
           { label: "Notices & Alerts", href: "/notices", icon: Bell, tooltip: "Official circulars", aliases: ["/notifications"] },
         ],
       },
@@ -351,6 +349,7 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
     .map((group) => group.title !== "Operations & Governance" ? group : ({
       ...group,
       items: group.items.filter((item) => {
+        if (userRole === "Faculty" && ["/assignments", "/leave", "/departments"].includes(item.href)) return false;
         if (userRole === "HOD") {
           return !["/leave", "/curriculum", "/course-outcomes", "/program-outcomes", "/obe-mapping", "/exam-timetable"].includes(item.href);
         }

@@ -24,11 +24,12 @@ import { usePortal } from "../context/PortalContext";
 import { college } from "../data/portalData";
 
 export function ProfilePage() {
-  const { student, userRole, updateStudentProfile, changePassword, changeEmail, toast, serverProfile, backendConfigured, isAuthenticated, session } = usePortal();
+  const { student, userRole, updateStudentProfile, changePassword, changeEmail, toast, serverProfile, activeProfile, backendConfigured, isAuthenticated, session } = usePortal();
   const isPrincipalProfile = userRole === "Principal";
   const isHodProfile = userRole === "HOD";
-  const isLeadershipProfile = isPrincipalProfile || isHodProfile;
-  const profileRoleLabel = isHodProfile ? "HOD" : "Principal";
+  const isFacultyProfile = userRole === "Faculty";
+  const isLeadershipProfile = isPrincipalProfile || isHodProfile || isFacultyProfile;
+  const profileRoleLabel = isHodProfile ? "HOD" : isPrincipalProfile ? "Principal" : isFacultyProfile ? "Faculty" : "Principal";
   const profileTitle = isLeadershipProfile ? `${profileRoleLabel} Profile` : "Student Identity & Academic Profile";
   const liveSession = Boolean(backendConfigured && isAuthenticated && session?.access_token);
 
@@ -124,7 +125,7 @@ export function ProfilePage() {
       {/* Breadcrumb Header */}
       <Breadcrumb
         title={profileTitle}
-        subtitle={isLeadershipProfile ? `Official records and credentials for SCOE ${profileRoleLabel} ${student.id}` : `Official records and credentials for ${student.name} (${student.id})`}
+        subtitle={isLeadershipProfile ? `Official records and credentials for SCOE ${profileRoleLabel}` : `Official records and credentials for ${student.name} (${student.id})`}
         actions={!isLeadershipProfile ? (
           <div className="flex items-center gap-2">
             <button
@@ -216,7 +217,7 @@ export function ProfilePage() {
                     {student.name}
                   </h3>
                   <p className="text-xs font-semibold text-primary mt-0.5">
-                    {isLeadershipProfile ? profileRoleLabel : `${student.branch} · ${student.year}`}
+                    {isLeadershipProfile ? (isFacultyProfile ? `${profileRoleLabel}${activeProfile?.dept ? ` · ${activeProfile.dept}` : ""}` : profileRoleLabel) : `${student.branch} · ${student.year}`}
                   </p>
                   {!isLeadershipProfile && <p className="text-[11px] text-muted-foreground">Division {student.division} · Roll No: {student.rollNo}</p>}
                 </div>

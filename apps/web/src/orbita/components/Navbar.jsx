@@ -152,6 +152,7 @@ export function Navbar({ onMenuClick, onCollapseToggle, collapsed }) {
           { label: "Mentoring", icon: UserRound, href: "/mentoring" },
           { label: "My Tasks", icon: CheckCircle2, href: "/tasks" },
           { label: "View Timetable", icon: CalendarDays, href: "/timetable" },
+          { label: "Leave", icon: CalendarDays, href: "/leave" },
         ]
       : userRole === "HOD"
         ? [
@@ -193,6 +194,8 @@ export function Navbar({ onMenuClick, onCollapseToggle, collapsed }) {
   };
 
   const accountName = activeProfile?.name || student?.name || "Account";
+  const accountId = activeProfile?.registration_id || activeProfile?.employee_code || activeProfile?.user_id || activeProfile?.id || "";
+  const accountDepartment = activeProfile?.dept || activeProfile?.department_name || activeProfile?.department || "";
   const studentInitials = accountName
     .trim()
     .split(/\s+/)
@@ -487,17 +490,18 @@ export function Navbar({ onMenuClick, onCollapseToggle, collapsed }) {
               <div className="border-b border-border px-4 py-3">
                 <p className="text-sm font-semibold text-foreground">{accountName}</p>
                 <p className="text-xs text-muted-foreground">
-                  {userRole === "HOD" ? "Computer Engineering · HOD" : userRole === "Principal" || userRole === "Vice-Principal" ? "Institutional Leadership" : `${student.branch} · ${student.year}`}
+                  {userRole === "HOD" ? "Computer Engineering · HOD" : userRole === "Principal" || userRole === "Vice-Principal" ? "Institutional Leadership" : userRole === "Faculty" ? `Faculty${accountDepartment ? ` · ${accountDepartment}` : ""}` : `${student.branch} · ${student.year}`}
                 </p>
+                {userRole === "Faculty" && accountId && <p className="mt-1 text-[11px] text-muted-foreground/80 font-mono">ID: {accountId}</p>}
                 <p className="mt-0.5 text-[11px] text-muted-foreground/80 font-mono">
-                  {student.email}
+                  {activeProfile?.email || student.email}
                 </p>
               </div>
 
               <div className="p-1.5 space-y-0.5">
                 {[
                   { label: "My Profile & ID Card", icon: UserRound, href: "/profile" },
-                  ...(["Principal", "Vice-Principal", "HOD"].includes(userRole)
+                  ...(["Principal", "Vice-Principal", "HOD", "Faculty"].includes(userRole)
                     ? []
                     : [
                         { label: "Attendance Summary", icon: ClipboardCheck, href: "/attendance" },

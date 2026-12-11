@@ -13,7 +13,7 @@ export class CreateAttendanceSessionDto {
 
 export class AttendanceRecordInput {
   @IsUUID() studentId!: string;
-  @IsIn(['present','absent','late','excused','on_duty']) status!: string;
+  @IsIn(['present','absent']) status!: string;
   @IsOptional() @IsString() @MaxLength(500) note?: string;
 }
 
@@ -24,7 +24,7 @@ export class SaveAttendanceRecordsDto {
 }
 
 export class UpdateAttendanceRecordDto {
-  @IsOptional() @IsIn(['present','absent','late','excused','on_duty']) status?: string;
+  @IsOptional() @IsIn(['present','absent']) status?: string;
   @IsOptional() @IsString() @MaxLength(500) note?: string;
 }
 

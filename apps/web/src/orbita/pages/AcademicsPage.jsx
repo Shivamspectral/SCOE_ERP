@@ -8,7 +8,7 @@ import { usePortal } from "../context/PortalContext";
 import { academicApi } from "../lib/api";
 
 export function AcademicsPage() {
-  const { toast, backendConfigured, isAuthenticated, session } = usePortal();
+  const { toast, backendConfigured, isAuthenticated, session, userRole } = usePortal();
 
   const courses = [
     { code: "CE-501", name: "Data Structures", credits: 4, type: "Theory + Lab", hours: "4L + 2P", faculty: "Prof. R. Kale", progress: 78, units: ["Unit I: Stacks & Queues", "Unit II: Trees & BST", "Unit III: Graphs & Shortest Path", "Unit IV: Hashing & Heaps"] },
@@ -23,7 +23,7 @@ export function AcademicsPage() {
   const liveSession = Boolean(backendConfigured && isAuthenticated && session?.access_token);
 
   useEffect(() => {
-    if (!liveSession) return;
+    if (!liveSession) { if (userRole === "Faculty") setLiveCourses([]); return; }
     let cancelled = false;
     Promise.all([academicApi.subjects({ status: "active" }), academicApi.syllabus()])
       .then(([subjects, syllabus]) => {
@@ -51,15 +51,16 @@ export function AcademicsPage() {
         if (!cancelled) setLiveCourses([]);
       });
     return () => { cancelled = true; };
-  }, [liveSession, session?.access_token]);
+  }, [liveSession, session?.access_token, userRole]);
 
-  const displayedCourses = liveSession ? (liveCourses ?? []) : courses;
+  const isFacultyView = userRole === "Faculty";
+  const displayedCourses = liveSession ? (liveCourses ?? []) : isFacultyView ? [] : courses;
 
   return (
     <div className="space-y-6 animate-fade-in-up">
       <Breadcrumb
         title="Academics & Curriculum"
-        subtitle="Savitribai Phule Pune University (SPPU) 2019 Course Syllabus · Computer Engineering TE"
+        subtitle={isFacultyView ? "Your assigned subjects, syllabus units and teaching progress." : "Savitribai Phule Pune University (SPPU) 2019 Course Syllabus · Computer Engineering TE"}
         actions={
           <button
             onClick={() =>
@@ -79,6 +80,7 @@ export function AcademicsPage() {
 
       {/* Courses List */}
       <div className="space-y-4">
+        {isFacultyView && displayedCourses.length === 0 && <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">{liveSession ? "No active subjects are assigned to your faculty timetable yet." : "Assigned subjects will appear here after you sign in."}</CardContent></Card>}
         {displayedCourses.map((c) => (
           <Card key={c.code} className="hover:border-primary/40 transition-colors">
             <CardHeader className="pb-3">
@@ -126,7 +128,7 @@ export function AcademicsPage() {
         ))}
       </div>
 
-      {/* Department Faculty Directory */}
+      {!isFacultyView && <>{/* Department Faculty Directory */}
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
@@ -154,7 +156,7 @@ export function AcademicsPage() {
             ))}
           </div>
         </CardContent>
-      </Card>
+      </Card></>}
     </div>
   );
 }
