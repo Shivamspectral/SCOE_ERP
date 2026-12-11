@@ -65,6 +65,10 @@ export class DashboardController {
     }
 
     if (isHod) {
+      // Explicitly narrow the nullable Supabase result before using it below.
+      if (!department) {
+        throw new ForbiddenException('The HOD dashboard is not configured for the caller’s active department assignment');
+      }
       const departmentId = department.id;
       const count = async (table: string, filters: Record<string, unknown> = {}) => {
         let query: any = client.from(table).select('id', { count: 'exact', head: true }).eq('department_id', departmentId);
