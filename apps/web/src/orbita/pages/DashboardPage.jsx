@@ -347,6 +347,103 @@ export function DashboardPage() {
     );
   }
 
+
+  if (userRole === "Faculty") {
+    const attendanceRows = Array.isArray(summary.attendanceTrend) ? summary.attendanceTrend : [];
+    const classSummaries = Array.isArray(summary.classSummaries) ? summary.classSummaries : [];
+    const staffId = activeProfile.registration_id || activeProfile.employee_code || activeProfile.user_id || activeProfile.id || "—";
+    const metrics = [
+      [Users, "Active Students", summary.students, "Only students in your teaching classes", "/students", "primary"],
+      [ClipboardCheck, "Attendance Rate", summary.attendanceRate == null ? "—" : String(summary.attendanceRate) + "%", "Across your recorded class sessions", "/attendance", "success"],
+      [ShieldAlert, "Students with Backlogs", summary.backlogStudents == null ? "—" : summary.backlogStudents, "Based on available student backlog records", "/students", "warning"],
+      [Award, "Average CGPA", summary.averageCgpa == null ? "—" : Number(summary.averageCgpa).toFixed(2), "Across your assigned class students", "/students", "accent"],
+      [GraduationCap, "Average Result", summary.averageScore == null ? "—" : String(summary.averageScore) + "%", String(summary.resultStudents ?? 0) + " students with verified results", "/marks", "primary"],
+    ];
+    const chartPoints = attendanceRows.map((item, index) => ({
+      ...item,
+      x: 38 + index * (524 / Math.max(1, attendanceRows.length - 1)),
+      y: 174 - (Math.max(0, Math.min(100, Number(item.attendance || 0))) * 1.35),
+    }));
+    return (
+      <div className="space-y-5 overflow-x-hidden pb-2 animate-fade-in-up sm:space-y-6">
+        <section className="overflow-hidden rounded-2xl bg-primary text-primary-foreground shadow-lg">
+          <div className="relative flex flex-col gap-4 p-5 sm:gap-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.08]" style={{ backgroundImage: "url(/scoe-logo.png)", backgroundSize: "260px", backgroundRepeat: "no-repeat", backgroundPosition: "right -30px center" }} />
+            <div className="relative min-w-0">
+              <div className="mb-1 flex flex-wrap items-center gap-2 text-xs font-medium text-primary-foreground/80">
+                <span>{todayFormatted}</span><span>•</span>
+                <span className="rounded bg-white/20 px-1.5 py-0.5 font-semibold text-white">AY 2025-26</span>
+              </div>
+              <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">{greeting}, {activeProfile.name || student.name}!</h1>
+              <p className="mt-2 text-sm text-primary-foreground/85">{college.name} · {activeProfile.department_name || activeProfile.dept || scopeMeta.label} · Faculty Workspace</p>
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded-full bg-white/15 px-2.5 py-1">ID: {staffId}</span>
+                <span className="rounded-full bg-accent px-2.5 py-1 font-semibold text-accent-foreground">{userRole}</span>
+                <span className="rounded-full bg-white/15 px-2.5 py-1">{summary.classes ?? "—"} assigned classes</span>
+              </div>
+            </div>
+            <div className="relative flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
+              <button onClick={() => navigate("/classes")} className="w-full rounded-lg bg-white/15 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/25 sm:w-auto">My Classes</button>
+              <button onClick={() => navigate("/timetable")} className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent/90 sm:w-auto">My Timetable</button>
+            </div>
+          </div>
+        </section>
+        {summaryError && <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning-foreground">Your faculty metrics could not be loaded. Please check the connection or contact the ERP administrator.</div>}
+        {!realSession && <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">Sign in with a live faculty account to load your assigned classes and verified academic records. No sample institutional totals are displayed here.</div>}
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          {metrics.map(([icon, label, value, detail, href, tone]) => (
+            <MetricCard key={label} icon={icon} label={label} value={summaryLoading ? "…" : (value ?? "—")} detail={detail} onClick={() => navigate(href)} tone={tone} />
+          ))}
+        </section>
+        <section className="grid grid-cols-1 gap-4 xl:grid-cols-5">
+          <Card className="xl:col-span-3">
+            <CardHeader className="flex-row items-center justify-between pb-3">
+              <div><CardTitle>Attendance Trend</CardTitle><p className="text-xs text-muted-foreground">Weekly attendance across the classes you teach</p></div>
+              <button onClick={() => navigate("/attendance")} className="flex items-center gap-1 text-xs font-medium text-primary hover:underline">View attendance <ArrowRight className="size-3.5" /></button>
+            </CardHeader>
+            <CardContent>
+              {summaryLoading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading your attendance trend…</p> : chartPoints.length ? (
+                <div className="h-56 w-full min-w-0">
+                  <svg viewBox="0 0 600 220" role="img" aria-label="Faculty weekly attendance trend" className="h-56 w-full overflow-visible">
+                    {[40, 80, 120, 160].map((y) => <line key={y} x1="28" y1={y} x2="580" y2={y} stroke="currentColor" strokeOpacity=".12" strokeDasharray="4 5" />)}
+                    <polygon points={"28,180 " + chartPoints.map((item) => item.x + "," + item.y).join(" ") + " 566,180"} fill="#4671b7" fillOpacity=".12" />
+                    <polyline points={chartPoints.map((item) => item.x + "," + item.y).join(" ")} fill="none" stroke="#4671b7" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                    {chartPoints.map((item, index) => <g key={item.week || index}><circle cx={item.x} cy={item.y} r="4" fill="#4671b7" /><text x={item.x} y="204" fontSize="10" fill="currentColor" textAnchor="middle" opacity=".7">{item.week || ""}</text><text x={item.x} y={Math.max(14, item.y - 12)} fontSize="10" fill="currentColor" textAnchor="middle">{Number(item.attendance).toFixed(1)}%</text></g>)}
+                  </svg>
+                </div>
+              ) : <p className="py-8 text-center text-sm text-muted-foreground">No reviewed attendance records are available for your classes yet.</p>}
+            </CardContent>
+          </Card>
+          <Card className="xl:col-span-2">
+            <CardHeader><CardTitle>My Teaching Classes</CardTitle><p className="text-xs text-muted-foreground">Only classes assigned to you through the timetable or your teaching records.</p></CardHeader>
+            <CardContent className="space-y-3">
+              {classSummaries.length ? classSummaries.map((item) => (
+                <button key={item.id} onClick={() => navigate("/classes")} className="flex w-full items-center justify-between gap-3 rounded-lg border border-border p-3 text-left transition-colors hover:border-primary/40 hover:bg-muted/40">
+                  <span className="min-w-0"><span className="block truncate text-sm font-semibold text-foreground">{item.name}{item.division ? " · Division " + item.division : ""}</span><span className="mt-1 block truncate text-xs text-muted-foreground">{(item.subjects || []).join(" · ") || "Teaching allocation"}</span></span>
+                  <span className="shrink-0 text-right"><span className="block font-display text-lg font-bold tabular-nums text-foreground">{item.students}</span><span className="text-[10px] text-muted-foreground">students</span></span>
+                </button>
+              )) : <p className="rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground">{realSession ? "No active class allocations were found for your faculty account." : "Your assigned classes will appear here after sign-in."}</p>}
+            </CardContent>
+          </Card>
+        </section>
+        <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="font-display font-bold text-foreground">Results Overview</h2><p className="text-xs text-muted-foreground">Verified and locked marks for students in your assigned classes.</p></div><button onClick={() => navigate("/marks")} className="flex items-center gap-1 text-xs font-medium text-primary hover:underline">Open marks <ArrowRight className="size-3.5" /></button></div>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Average verified marks</p><p className="mt-1 font-display text-xl font-bold text-foreground">{summary.averageScore == null ? "—" : String(summary.averageScore) + "%"}</p></div>
+            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Students with results</p><p className="mt-1 font-display text-xl font-bold text-foreground">{summary.resultStudents ?? "—"}</p></div>
+            <div className="rounded-lg bg-muted/40 p-3 col-span-2 sm:col-span-1"><p className="text-xs text-muted-foreground">Verified result records</p><p className="mt-1 font-display text-xl font-bold text-foreground">{summary.resultRecords ?? "—"}</p></div>
+          </div>
+        </section>
+        {dashboardNotices.length > 0 && (
+          <Card>
+            <CardHeader className="flex-row items-center justify-between pb-3"><div><CardTitle>Recent Notices</CardTitle><p className="text-xs text-muted-foreground">Official circulars & alerts</p></div><button onClick={() => navigate("/notices")} className="flex items-center gap-1 text-xs font-medium text-primary hover:underline">View all <ArrowRight className="size-3.5" /></button></CardHeader>
+            <CardContent className="space-y-3">{dashboardNotices.slice(0, 4).map((notice) => <button key={notice.id} onClick={() => navigate("/notices")} className="block w-full border-b border-border pb-2.5 text-left last:border-0 last:pb-0"><div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span className={"font-semibold " + noticeCategoryColor[notice.category]}>{notice.category}</span><span className="text-muted-foreground">{notice.date}</span></div><p className="mt-1 line-clamp-2 text-xs font-medium text-foreground">{notice.title}</p></button>)}</CardContent>
+          </Card>
+        )}
+      </div>
+    );
+  }
+
   if (realSession) {
     const liveMetrics = [
       [Users, "Active staff", summary.faculty, "Active role assignments", "/faculty", "success"],

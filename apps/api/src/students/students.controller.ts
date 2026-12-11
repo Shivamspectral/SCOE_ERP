@@ -18,6 +18,63 @@ export class StudentsController {
     return data[0].department_id;
   }
 
+
+  private async facultyClassScope(client: any, userId: string): Promise<{ isFaculty: boolean; classIds: string[] }> {
+    const { data: assignments, error: assignmentError } = await client.from('role_assignments')
+      .select('department_id').eq('user_id', userId).eq('role', 'faculty').eq('status', 'active');
+    if (assignmentError) throw assignmentError;
+    if (!assignments?.length) return { isFaculty: false, classIds: [] };
+    const departmentIds = [...new Set(assignments.map((row: any) => row.department_id).filter(Boolean))];
+    if (!departmentIds.length) throw new ForbiddenException('An active faculty department assignment is required');
+
+    const [timetableResult, classesResult, sessionsResult, marksResult, assignmentsResult, lecturesResult, studyPlanResult] = await Promise.all([
+      client.from('timetable_entries').select('department_id,cohort').eq('faculty_id', userId).eq('status', 'active').in('department_id', departmentIds).limit(3000),
+      client.from('academic_classes').select('id,department_id,name,division,year_of_study').in('department_id', departmentIds).eq('status', 'active').limit(3000),
+      client.from('attendance_sessions').select('class_id').eq('faculty_user_id', userId).in('department_id', departmentIds).limit(3000),
+      client.from('marks_records').select('class_id').eq('faculty_user_id', userId).in('department_id', departmentIds).not('class_id', 'is', null).limit(12000),
+      client.from('assignment_records').select('class_id').eq('owner_user_id', userId).in('department_id', departmentIds).not('class_id', 'is', null).limit(5000),
+      client.from('faculty_lecture_executions').select('class_id').eq('faculty_user_id', userId).in('department_id', departmentIds).not('class_id', 'is', null).limit(5000),
+      client.from('faculty_study_plan_items').select('class_id').eq('faculty_user_id', userId).in('department_id', departmentIds).not('class_id', 'is', null).limit(5000),
+    ]);
+    for (const result of [timetableResult, classesResult, sessionsResult, marksResult, assignmentsResult, lecturesResult, studyPlanResult]) {
+      if (result.error) throw result.error;
+    }
+
+    const normalize = (value: unknown) => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const yearAliases: Record<number, string[]> = {
+      1: ['fe', 'fy', 'firstyear', '1styear', 'year1'],
+      2: ['se', 'sy', 'secondyear', '2ndyear', 'year2'],
+      3: ['te', 'ty', 'thirdyear', '3rdyear', 'year3'],
+      4: ['be', 'by', 'fourthyear', '4thyear', 'year4'],
+    };
+    const timetableRows = timetableResult.data ?? [];
+    const activeClasses = classesResult.data ?? [];
+    const classMatches = (cohortValue: unknown, academicClass: any) => {
+      const cohort = normalize(cohortValue);
+      if (!cohort) return false;
+      const name = normalize(academicClass.name);
+      if (name && (cohort.includes(name) || name.includes(cohort))) return true;
+      const division = normalize(academicClass.division);
+      const years = yearAliases[Number(academicClass.year_of_study)] || [];
+      return Boolean(division && cohort.includes(division) && years.some((year) => cohort.includes(year)));
+    };
+    const timetableClassIds = activeClasses.filter((academicClass: any) =>
+      timetableRows.some((entry: any) => entry.department_id === academicClass.department_id && classMatches(entry.cohort, academicClass)),
+    ).map((academicClass: any) => academicClass.id);
+    const linkedClassIds = [
+      ...(sessionsResult.data ?? []).map((row: any) => row.class_id),
+      ...(marksResult.data ?? []).map((row: any) => row.class_id),
+      ...(assignmentsResult.data ?? []).map((row: any) => row.class_id),
+      ...(lecturesResult.data ?? []).map((row: any) => row.class_id),
+      ...(studyPlanResult.data ?? []).map((row: any) => row.class_id),
+    ].filter(Boolean);
+    const activeClassIds = new Set(activeClasses.map((row: any) => row.id));
+    return {
+      isFaculty: true,
+      classIds: [...new Set([...timetableClassIds, ...linkedClassIds])].filter((id) => activeClassIds.has(id)),
+    };
+  }
+
   @Get()
   async list(@Req() request: AuthenticatedRequest, @Query('limit') rawLimit?: string, @Query('offset') rawOffset?: string, @Query('classId') classId?: string, @Query('departmentId') departmentId?: string, @Query('status') status?: string, @Query('search') search?: string) {
     const client = this.db.forRequest(request);
@@ -27,7 +84,15 @@ export class StudentsController {
       .select('id,institution_id,department_id,class_id,roll_number,registration_number,full_name,email,status,metadata,created_at,updated_at,departments(name,code),academic_classes(name,year_of_study,division,academic_year)', { count: 'exact' })
       .order('full_name', { ascending: true }).range(offset, offset + limit - 1);
     const hodDepartmentId = await this.hodDepartmentId(client, request.authUser!.id);
-    if (hodDepartmentId) query = query.eq('department_id', hodDepartmentId);
+    if (hodDepartmentId) {
+      query = query.eq('department_id', hodDepartmentId);
+    } else {
+      const facultyScope = await this.facultyClassScope(client, request.authUser!.id);
+      if (facultyScope.isFaculty) {
+        if (!facultyScope.classIds.length) return { data: [], count: 0, limit, offset };
+        query = query.in('class_id', facultyScope.classIds).eq('status', 'active');
+      }
+    }
     if (classId) query = query.eq('class_id', classId);
     if (departmentId) query = query.eq('department_id', departmentId);
     if (status && ['active','inactive','graduated','transferred'].includes(status)) query = query.eq('status', status);
@@ -54,7 +119,15 @@ export class StudentsController {
       .select('id,institution_id,department_id,class_id,roll_number,registration_number,full_name,email,status,metadata,created_at,updated_at,departments(name,code),academic_classes(name,year_of_study,division,academic_year)')
       .eq('id', id);
     const hodDepartmentId = await this.hodDepartmentId(client, request.authUser!.id);
-    if (hodDepartmentId) query = query.eq('department_id', hodDepartmentId);
+    if (hodDepartmentId) {
+      query = query.eq('department_id', hodDepartmentId);
+    } else {
+      const facultyScope = await this.facultyClassScope(client, request.authUser!.id);
+      if (facultyScope.isFaculty) {
+        if (!facultyScope.classIds.length) throw new NotFoundException('Student record not found');
+        query = query.in('class_id', facultyScope.classIds).eq('status', 'active');
+      }
+    }
     const { data, error } = await query.maybeSingle();
     if (error) throw error;
     if (!data) throw new NotFoundException('Student record not found');

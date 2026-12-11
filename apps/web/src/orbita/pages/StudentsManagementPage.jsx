@@ -20,6 +20,7 @@ export function StudentsManagementPage() {
   const { studentsList, toast, departments, userRole, activeProfile, backendConfigured, isAuthenticated, session } = usePortal();
   const liveSession = Boolean(backendConfigured && isAuthenticated && session?.access_token);
   const canManageStudents = ["Principal", "Super Admin", "Vice-Principal", "HOD"].includes(userRole);
+  const isFaculty = userRole === "Faculty";
   const [createOpen, setCreateOpen] = useState(false);
   const [newlyCreatedStudents, setNewlyCreatedStudents] = useState([]);
   const defaultDepartmentId = departments.find((department) => department.name?.toLowerCase() === activeProfile.dept?.toLowerCase())?.id || "";
@@ -85,10 +86,10 @@ export function StudentsManagementPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Student Management & Records
+            {isFaculty ? "My Students" : "Student Management & Records"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Search enrolled undergraduate students, verify academic eligibility, and view digital student dossiers.
+            {isFaculty ? "Active students in the classes assigned to you." : "Search enrolled undergraduate students, verify academic eligibility, and view digital student dossiers."}
           </p>
         </div>
 
@@ -119,6 +120,8 @@ export function StudentsManagementPage() {
           onCreated={(student) => setNewlyCreatedStudents((previous) => [student, ...previous])}
         />
       )}
+
+      {isFaculty && liveSession && <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">This directory is limited to active students in your assigned teaching classes.</div>}
 
       {/* Toolbar */}
       <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">

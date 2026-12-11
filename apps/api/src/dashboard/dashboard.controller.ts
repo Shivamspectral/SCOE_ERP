@@ -172,6 +172,149 @@ export class DashboardController {
       };
     }
 
+
+    const { data: facultyAssignments, error: facultyAssignmentsError } = await client.from('role_assignments')
+      .select('department_id').eq('user_id', request.authUser!.id).eq('role', 'faculty').eq('status', 'active');
+    if (facultyAssignmentsError) throw facultyAssignmentsError;
+    const isFaculty = (facultyAssignments ?? []).length > 0;
+
+    if (isFaculty) {
+      if (profile?.status !== 'active') throw new ForbiddenException('Active faculty access is required');
+      const departmentIds = [...new Set((facultyAssignments ?? []).map((row) => row.department_id).filter(Boolean))];
+      if (!departmentIds.length) throw new ForbiddenException('An active faculty department assignment is required');
+
+      const [timetableResult, classesResult, ownedSessionsResult, ownedMarksResult, ownedAssignmentsResult, ownedLecturesResult, ownedStudyPlanResult] = await Promise.all([
+        client.from('timetable_entries').select('department_id,subject,cohort').eq('faculty_id', request.authUser!.id).eq('status', 'active').in('department_id', departmentIds).limit(3000),
+        client.from('academic_classes').select('id,department_id,name,division,year_of_study,academic_year,status').in('department_id', departmentIds).eq('status', 'active').limit(3000),
+        client.from('attendance_sessions').select('id,class_id,department_id,session_date,status').eq('faculty_user_id', request.authUser!.id).in('department_id', departmentIds).limit(3000),
+        client.from('marks_records').select('class_id,department_id,student_id,marks_obtained,max_marks,status').eq('faculty_user_id', request.authUser!.id).in('department_id', departmentIds).not('class_id', 'is', null).limit(12000),
+        client.from('assignment_records').select('class_id,department_id').eq('owner_user_id', request.authUser!.id).in('department_id', departmentIds).not('class_id', 'is', null).limit(5000),
+        client.from('faculty_lecture_executions').select('class_id,department_id').eq('faculty_user_id', request.authUser!.id).in('department_id', departmentIds).not('class_id', 'is', null).limit(5000),
+        client.from('faculty_study_plan_items').select('class_id,department_id').eq('faculty_user_id', request.authUser!.id).in('department_id', departmentIds).not('class_id', 'is', null).limit(5000),
+      ]);
+      if (timetableResult.error) throw timetableResult.error;
+      if (classesResult.error) throw classesResult.error;
+      if (ownedSessionsResult.error) throw ownedSessionsResult.error;
+      if (ownedMarksResult.error) throw ownedMarksResult.error;
+      if (ownedAssignmentsResult.error) throw ownedAssignmentsResult.error;
+      if (ownedLecturesResult.error) throw ownedLecturesResult.error;
+      if (ownedStudyPlanResult.error) throw ownedStudyPlanResult.error;
+
+      const normalizeCohort = (value: unknown) => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const yearAliases: Record<number, string[]> = { 1: ['fe', 'fy', 'firstyear', '1styear', 'year1'], 2: ['se', 'sy', 'secondyear', '2ndyear', 'year2'], 3: ['te', 'ty', 'thirdyear', '3rdyear', 'year3'], 4: ['be', 'by', 'fourthyear', '4thyear', 'year4'] };
+      const timetableRows = timetableResult.data ?? [];
+      const activeClasses = classesResult.data ?? [];
+      const cohortMatchesClass = (cohortValue: unknown, academicClass: any) => {
+        const cohort = normalizeCohort(cohortValue);
+        if (!cohort) return false;
+        const className = normalizeCohort(academicClass.name);
+        if (className && (cohort.includes(className) || className.includes(cohort))) return true;
+        const division = normalizeCohort(academicClass.division);
+        const yearOptions = yearAliases[Number(academicClass.year_of_study)] || [];
+        return Boolean(division && cohort.includes(division) && yearOptions.some((yearLabel) => cohort.includes(yearLabel)));
+      };
+
+      const explicitlyLinkedClassIds = [
+        ...(ownedSessionsResult.data ?? []).map((row) => row.class_id),
+        ...(ownedMarksResult.data ?? []).map((row) => row.class_id),
+        ...(ownedAssignmentsResult.data ?? []).map((row) => row.class_id),
+        ...(ownedLecturesResult.data ?? []).map((row) => row.class_id),
+        ...(ownedStudyPlanResult.data ?? []).map((row) => row.class_id),
+      ].filter(Boolean);
+      const timetableClassIds = activeClasses.filter((academicClass) =>
+        timetableRows.some((entry) => entry.department_id === academicClass.department_id && cohortMatchesClass(entry.cohort, academicClass)),
+      ).map((academicClass) => academicClass.id);
+      const classIds = [...new Set([...timetableClassIds, ...explicitlyLinkedClassIds])]
+        .filter((id) => activeClasses.some((academicClass) => academicClass.id === id));
+      const scopedClasses = activeClasses.filter((academicClass) => classIds.includes(academicClass.id));
+
+      const studentsResult = classIds.length
+        ? await client.from('academic_students').select('id,class_id,metadata').in('class_id', classIds).eq('status', 'active').limit(20000)
+        : { data: [], error: null };
+      if (studentsResult.error) throw studentsResult.error;
+      const studentRows = studentsResult.data ?? [];
+      const studentsByClass = new Map<string, number>();
+      for (const row of studentRows) studentsByClass.set(row.class_id, (studentsByClass.get(row.class_id) ?? 0) + 1);
+
+      const sessions = (ownedSessionsResult.data ?? []).filter((row) => classIds.includes(row.class_id) && ['submitted', 'verified'].includes(row.status));
+      const sessionIds = sessions.map((row) => row.id);
+      const attendanceResult = sessionIds.length
+        ? await client.from('attendance_records').select('session_id,attendance_status').in('session_id', sessionIds).limit(30000)
+        : { data: [], error: null };
+      if (attendanceResult.error) throw attendanceResult.error;
+      const attendanceRows = attendanceResult.data ?? [];
+      let presentCount = 0;
+      let totalAttendance = 0;
+      const weeklyAttendance = new Map<string, { present: number; total: number }>();
+      const sessionDateById = new Map(sessions.map((row) => [row.id, row.session_date]));
+      for (const row of attendanceRows) {
+        totalAttendance += 1;
+        if (['present', 'late'].includes(row.attendance_status)) presentCount += 1;
+        const sessionDate = sessionDateById.get(row.session_id);
+        if (sessionDate) {
+          const date = new Date(String(sessionDate) + 'T00:00:00Z');
+          const monday = new Date(date);
+          monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+          const key = monday.toISOString().slice(0, 10);
+          const bucket = weeklyAttendance.get(key) ?? { present: 0, total: 0 };
+          bucket.total += 1;
+          if (['present', 'late'].includes(row.attendance_status)) bucket.present += 1;
+          weeklyAttendance.set(key, bucket);
+        }
+      }
+      const attendanceTrend = [...weeklyAttendance.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-8).map(([key, bucket]) => ({
+        week: new Date(key + 'T00:00:00Z').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', timeZone: 'UTC' }),
+        attendance: bucket.total ? Math.round(bucket.present / bucket.total * 1000) / 10 : 0,
+      }));
+
+      const metadataRows = studentRows.map((row) => row.metadata && typeof row.metadata === 'object' ? row.metadata as Record<string, unknown> : {});
+      const cgpaValues = metadataRows.map((metadata) => Number(metadata.cgpa ?? metadata.current_cgpa ?? metadata.currentCgpa ?? metadata.cumulative_cgpa ?? metadata.cumulativeCgpa))
+        .filter((value) => Number.isFinite(value) && value > 0 && value <= 10);
+      const backlogKeys = ['backlogs', 'backlog_count', 'active_backlogs', 'activeBacklogs', 'has_backlog', 'hasBacklog'];
+      const backlogDataAvailable = metadataRows.some((metadata) => backlogKeys.some((key) => metadata[key] !== undefined && metadata[key] !== null));
+      const backlogStudents = backlogDataAvailable
+        ? metadataRows.filter((metadata) => {
+            const value = metadata.active_backlogs ?? metadata.activeBacklogs ?? metadata.backlog_count ?? metadata.backlogs ?? metadata.has_backlog ?? metadata.hasBacklog;
+            return value === true || Number(value) > 0;
+          }).length
+        : null;
+
+      const verifiedMarks = (ownedMarksResult.data ?? []).filter((row) =>
+        classIds.includes(row.class_id) && ['verified', 'locked'].includes(row.status) && row.marks_obtained !== null,
+      );
+      const { averageScore } = summarizeVerifiedMarks(verifiedMarks);
+      const resultStudentIds = new Set(verifiedMarks.map((row) => row.student_id).filter(Boolean));
+      const classSummaries = scopedClasses.map((academicClass) => {
+        const matchingTimetable = timetableRows.filter((entry) =>
+          entry.department_id === academicClass.department_id && cohortMatchesClass(entry.cohort, academicClass),
+        );
+        const subjects = [...new Set(matchingTimetable.map((entry) => String(entry.subject || '').trim()).filter(Boolean))];
+        return {
+          id: academicClass.id,
+          name: academicClass.name,
+          division: academicClass.division,
+          students: studentsByClass.get(academicClass.id) ?? 0,
+          subjects,
+        };
+      }).sort((a, b) => String(a.name).localeCompare(String(b.name)) || String(a.division || '').localeCompare(String(b.division || '')));
+
+      return {
+        students: studentRows.length,
+        classes: scopedClasses.length,
+        subjects: new Set(timetableRows.map((row) => row.subject).filter(Boolean)).size,
+        attendanceSessions: sessions.length,
+        attendanceRate: totalAttendance ? Math.round(presentCount / totalAttendance * 1000) / 10 : null,
+        attendanceTrend,
+        averageScore,
+        resultStudents: resultStudentIds.size,
+        resultRecords: verifiedMarks.length,
+        averageCgpa: cgpaValues.length ? Math.round(cgpaValues.reduce((sum, value) => sum + value, 0) / cgpaValues.length * 100) / 100 : null,
+        backlogStudents,
+        classSummaries,
+      };
+    }
+
+
     const count = async (table: string, filters: Record<string, unknown> = {}) => {
       let query: any = client.from(table).select('id', { count: 'exact', head: true });
       for (const [column, value] of Object.entries(filters)) query = query.eq(column, value);
