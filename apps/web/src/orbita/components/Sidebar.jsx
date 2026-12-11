@@ -111,6 +111,20 @@ export function getNavigationForRole(role) {
           { label: "Notices & Circulars", href: "/notices", icon: Bell, tooltip: "Department circulars", aliases: ["/notifications"] },
         ],
       },
+      {
+        title: "Governance & Sanctions",
+        items: [
+          { label: "Approvals & Sanctions", href: "/approvals", icon: FileCheck, tooltip: "Department requests, approvals and sanctions" },
+        ],
+      },
+      {
+        title: "Campus & Services",
+        items: [
+          { label: "Library", href: "/library", icon: Library, tooltip: "Library catalogue and circulation" },
+          { label: "Facilities & Repairs", href: "/work-orders", icon: LifeBuoy, tooltip: "Campus facilities and maintenance requests" },
+          { label: "Sports Facilities", href: "/sports-facilities", icon: Trophy, tooltip: "Sports grounds, courts and facilities" },
+        ],
+      },
       { title: "System", items: [
         { label: "HOD Profile", href: "/profile", icon: UserRound, tooltip: "HOD identity and credentials" },
         { label: "Settings", href: "/settings", icon: Settings, tooltip: "Preferences and security" },
