@@ -159,7 +159,7 @@ export function LoginPage() {
     <main
       className="grid min-h-screen place-items-center bg-cream p-4 sm:p-6"
       style={{
-        backgroundImage: "url('/f2113ed5-f02a-4472-b3dc-798a2303bd0d.png')",
+        backgroundImage: "url('/scoe-campus.jpg')",
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
