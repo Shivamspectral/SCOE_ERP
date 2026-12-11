@@ -105,6 +105,12 @@ export function getNavigationForRole(role) {
           { label: "Faculty & Workload", href: "/faculty", icon: Users, tooltip: "Department faculty directory and workload" },
           { label: "Student Directory", href: "/students", icon: Users, tooltip: "Department student records" },
           { label: "Department Attendance", href: "/attendance", icon: ClipboardCheck, tooltip: "Department attendance records" },
+          { label: "Leave Management", href: "/leave", icon: CalendarDays, tooltip: "Department staff leave requests and decisions" },
+          { label: "Curriculum Mapping", href: "/curriculum", icon: BookOpen, tooltip: "Department curriculum and credits" },
+          { label: "Course Outcomes", href: "/course-outcomes", icon: ListOrdered, tooltip: "Department course outcome definitions" },
+          { label: "Programme Outcomes", href: "/program-outcomes", icon: ListOrdered, tooltip: "Programme outcomes for accreditation" },
+          { label: "CO–PO Mapping", href: "/obe-mapping", icon: Network, tooltip: "Department outcome correlation matrix" },
+          { label: "Subject Exam Timetable", href: "/exam-timetable", icon: CalendarDays, tooltip: "Department subject schedules and invigilator assignments" },
         ],
       },
       {
@@ -294,6 +300,8 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
       title: "Operations & Governance",
       items: [
         { label: "Human Resources", href: "/hr", icon: Users, tooltip: "Staff records and employment" },
+        { label: "Assignments & Evaluation", href: "/assignments", icon: FileText, tooltip: "Department assignments, grading and evaluation" },
+        { label: "Mentor-Mentee Oversight", href: "/mentoring", icon: Users, tooltip: "Department mentor assignments and student follow-ups" },
         { label: "Leave Management", href: "/leave", icon: CalendarDays, tooltip: "Staff leave requests and decisions" },
         { label: "Procurement", href: "/procurement", icon: ClipboardCheck, tooltip: "Purchasing and requisitions" },
         { label: "Library Catalogue", href: "/catalogue", icon: Library, tooltip: "Catalogue management" },
@@ -309,7 +317,7 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
         { label: "Placement Drives", href: "/drives", icon: GraduationCap, tooltip: "Recruitment drive planning" },
         { label: "Research Projects", href: "/research", icon: BookOpen, tooltip: "Research grants and projects" },
         { label: "Accreditation Evidence", href: "/accreditation", icon: FileSpreadsheet, tooltip: "NAAC, NBA and IQAC evidence" },
-        { label: "Institutional Events", href: "/institution-events", icon: CalendarHeart, tooltip: "Institution-wide event calendar" },
+        { label: "Events & Fests", href: "/institution-events", icon: CalendarHeart, tooltip: "Institution-wide events, fests and activities" },
         { label: "Committees", href: "/committees", icon: Users, tooltip: "Statutory and administrative committees" },
         { label: "Committee Members", href: "/committee-members", icon: Users, tooltip: "Committee rosters and terms" },
         { label: "Clubs & Societies", href: "/clubs-admin", icon: Trophy, tooltip: "Club charters and budgets" },
@@ -342,7 +350,9 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
     .map((group) => group.title !== "Operations & Governance" ? group : ({
       ...group,
       items: group.items.filter((item) => {
-        if (userRole === "HOD") return true;
+        if (userRole === "HOD") {
+          return !["/leave", "/curriculum", "/course-outcomes", "/program-outcomes", "/obe-mapping", "/exam-timetable"].includes(item.href);
+        }
         if (item.href === "/institution-settings") return leadershipRoles.includes(userRole);
         if (item.href === "/visitors") return leadershipRoles.includes(userRole) || userRole === "Staff";
         if (item.href === "/budgets") return leadershipRoles.includes(userRole) || userRole === "HOD" || userRole === "Staff";
