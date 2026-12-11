@@ -160,7 +160,7 @@ export function LoginPage() {
       <div aria-hidden="true" className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "linear-gradient(110deg, rgba(12,18,24,.48), rgba(12,18,24,.22)), url(/scoe-campus.jpg)" }} />
       <div className="relative z-10 grid w-full max-w-5xl overflow-hidden rounded-2xl border border-white/30 bg-card/95 shadow-2xl backdrop-blur-sm md:grid-cols-2">
         {/* Left Branding Panel */}
-        <div className="relative flex flex-col justify-center gap-6 bg-primary p-8 text-primary-foreground sm:p-10">
+        <div className="relative flex flex-col justify-center gap-6 bg-primary/85 p-8 text-primary-foreground backdrop-blur-sm sm:p-10">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 opacity-[0.06]"
@@ -213,7 +213,7 @@ export function LoginPage() {
         </div>
 
         {/* Right Form Panel */}
-        <div className="flex flex-col justify-center p-8 sm:p-10 bg-card relative">
+        <div className="relative flex flex-col justify-center bg-card/90 p-8 backdrop-blur-md sm:p-10">
           <h2 className="font-display text-2xl font-bold text-foreground">
             {mode === "activate" ? "Request staff access" : "Sign in to your account"}
           </h2>
