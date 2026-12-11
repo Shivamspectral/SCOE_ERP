@@ -441,7 +441,7 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
           {uniqueNavigationGroups.map((group) => {
             const groupActive = group.items.some(isItemActive);
             const GroupIcon = group.items[0]?.icon || LayoutDashboard;
-            const directDashboardGroup = group.title === "Executive Dashboard" || (userRole === "HOD" && group.title === "Overview");
+            const directDashboardGroup = group.title === "Executive Dashboard" || (["HOD", "Faculty"].includes(userRole) && group.title === "Overview");
 
             return (
               <div key={group.title} className="group/nav relative">
