@@ -14,7 +14,7 @@ const previewSessions = [
 ];
 
 export function AttendancePage() {
-  const { toast, backendConfigured, isAuthenticated, session, userRole } = usePortal();
+  const { toast, backendConfigured, isAuthenticated, session, userRole, activeProfile } = usePortal();
   const liveMode = Boolean(backendConfigured && isAuthenticated && session?.access_token);
   const [reviewSessions, setReviewSessions] = useState(liveMode ? [] : previewSessions);
   const [summary, setSummary] = useState(null);
@@ -33,7 +33,11 @@ export function AttendancePage() {
 
   useEffect(() => {
     if (!liveMode) {
-      const filtered = previewSessions.filter((item) =>
+      const hodDepartmentName = String(activeProfile?.dept || "").trim().toLowerCase();
+      const departmentSessions = userRole === "HOD"
+        ? previewSessions.filter((item) => hodDepartmentName && String(item.departments?.name || "").trim().toLowerCase() === hodDepartmentName)
+        : previewSessions;
+      const filtered = departmentSessions.filter((item) =>
         (!sessionStatus || item.status === sessionStatus)
         && (!sessionFrom || item.session_date >= sessionFrom)
         && (!sessionTo || item.session_date <= sessionTo)
@@ -56,7 +60,7 @@ export function AttendancePage() {
       }
     }).finally(() => { if (!cancelled) setReviewLoading(false); });
     return () => { cancelled = true; };
-  }, [liveMode, session?.access_token, sessionStatus, sessionFrom, sessionTo]);
+  }, [liveMode, session?.access_token, sessionStatus, sessionFrom, sessionTo, userRole, activeProfile?.dept]);
 
   const toggleSessionRecords = async (record) => {
     if (expandedSessionId === record.id) {

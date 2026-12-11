@@ -31,8 +31,8 @@ export function StudentsManagementPage() {
 
   const allStudents = [...newlyCreatedStudents, ...studentsList.filter((student) => !newlyCreatedStudents.some((created) => created.id === student.id))];
   const hodDepartmentName = String(activeProfile?.dept || "").trim().toLowerCase();
-  const departmentScopedStudents = userRole === "HOD" && hodDepartmentName
-    ? allStudents.filter((student) => String(student.branch || student.department || student.dept || "").trim().toLowerCase() === hodDepartmentName)
+  const departmentScopedStudents = userRole === "HOD"
+    ? allStudents.filter((student) => hodDepartmentName && String(student.branch || student.department || student.dept || "").trim().toLowerCase() === hodDepartmentName)
     : allStudents;
   const filteredStudents = departmentScopedStudents.filter((s) => {
     const matchesSearch =

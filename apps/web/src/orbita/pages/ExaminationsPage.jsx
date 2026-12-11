@@ -140,7 +140,7 @@ export function ExaminationsPage() {
 
   return (
     <div className="space-y-6 animate-fade-in-up">
-      <Breadcrumb title="Examination Cell" subtitle="Academic examination calendar, subject timetable, venue allocation and publishing workflow" />
+      <Breadcrumb title={userRole === "HOD" ? "Exam and Results" : "Examination Cell"} subtitle="Academic examination calendar, subject timetable, venue allocation and publishing workflow" />
       {!liveMode && <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground"><strong>Demo preview — sample records only.</strong> No official dates, room allocations or examination results are represented. Connect an authenticated staff session to manage institutional records.</div>}
       {error && <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><AlertCircle className="mt-0.5 size-4 shrink-0" /><span>{error}</span><button className="ml-auto underline" onClick={() => void load()}>Retry</button></div>}
 

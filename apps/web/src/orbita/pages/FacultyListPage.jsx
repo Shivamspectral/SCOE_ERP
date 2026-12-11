@@ -22,8 +22,8 @@ export function FacultyListPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDept, setSelectedDept] = useState("All");
   const hodDepartmentName = String(activeProfile?.dept || "").trim().toLowerCase();
-  const departmentScopedFaculty = userRole === "HOD" && hodDepartmentName
-    ? facultyList.filter((faculty) => String(faculty.dept || faculty.department?.name || "").trim().toLowerCase() === hodDepartmentName)
+  const departmentScopedFaculty = userRole === "HOD"
+    ? facultyList.filter((faculty) => hodDepartmentName && String(faculty.dept || faculty.department?.name || "").trim().toLowerCase() === hodDepartmentName)
     : facultyList;
   const [selectedFaculty, setSelectedFaculty] = useState(null);
   const [messageModalOpen, setMessageModalOpen] = useState(false);

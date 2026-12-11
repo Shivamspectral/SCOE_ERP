@@ -18,8 +18,8 @@ import { Breadcrumb } from "../components/Breadcrumb";
 export function DepartmentsPage() {
   const { departments, navigate, userRole, activeProfile } = usePortal();
   const hodDepartmentName = String(activeProfile?.dept || "").trim().toLowerCase();
-  const visibleDepartments = userRole === "HOD" && hodDepartmentName
-    ? departments.filter((department) => String(department.name || "").trim().toLowerCase() === hodDepartmentName || String(department.code || "").trim().toLowerCase() === hodDepartmentName)
+  const visibleDepartments = userRole === "HOD"
+    ? departments.filter((department) => hodDepartmentName && (String(department.name || "").trim().toLowerCase() === hodDepartmentName || String(department.code || "").trim().toLowerCase() === hodDepartmentName))
     : departments;
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -55,7 +55,7 @@ export function DepartmentsPage() {
         <div className="flex items-center gap-2">
           <div className="rounded-lg border border-border bg-card px-3.5 py-1.5 text-xs">
             <span className="text-muted-foreground">Active Departments: </span>
-            <span className="font-bold text-foreground">{departments.length}</span>
+            <span className="font-bold text-foreground">{visibleDepartments.length}</span>
           </div>
         </div>
       </div>

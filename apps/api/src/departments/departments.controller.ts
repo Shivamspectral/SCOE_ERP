@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import { Controller, ForbiddenException, Get, Query, Req, UseGuards } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/supabase-auth.guard';
 import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
 import { SupabaseRequestClient } from '../database/supabase-request-client.service';
@@ -11,9 +11,19 @@ export class DepartmentsController {
   @Get()
   async list(@Req() request: AuthenticatedRequest, @Query('status') status?: string) {
     const client = this.db.forRequest(request);
+    const { data: hodAssignments, error: hodError } = await client.from('role_assignments')
+      .select('department_id').eq('user_id', request.authUser!.id)
+      .eq('role', 'hod').eq('status', 'active').limit(1);
+    if (hodError) throw hodError;
+    const hodDepartmentId = hodAssignments?.[0]?.department_id ?? null;
+    if (hodAssignments?.length && !hodDepartmentId) {
+      throw new ForbiddenException('An active HOD department assignment is required');
+    }
+
     let query = client.from('departments')
       .select('id,institution_id,code,name,description,hod_user_id,status,created_at,updated_at')
       .order('name', { ascending: true }).limit(200);
+    if (hodDepartmentId) query = query.eq('id', hodDepartmentId);
     if (status === 'active' || status === 'archived') query = query.eq('status', status);
     const { data: departments, error } = await query;
     if (error) throw error;
