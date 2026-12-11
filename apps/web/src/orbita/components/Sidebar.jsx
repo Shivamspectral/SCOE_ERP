@@ -105,6 +105,7 @@ export function getNavigationForRole(role) {
           { label: "Faculty & Workload", href: "/faculty", icon: Users, tooltip: "Department faculty directory and workload" },
           { label: "Student Directory", href: "/students", icon: Users, tooltip: "Department student records" },
           { label: "Department Attendance", href: "/attendance", icon: ClipboardCheck, tooltip: "Department attendance records" },
+          { label: "Department Reports", href: "/department-reports", icon: FileSpreadsheet, tooltip: "Department performance, attendance and academic reports" },
           { label: "Leave Management", href: "/leave", icon: CalendarDays, tooltip: "Department staff leave requests and decisions" },
           { label: "Curriculum Mapping", href: "/curriculum", icon: BookOpen, tooltip: "Department curriculum and credits" },
           { label: "Course Outcomes", href: "/course-outcomes", icon: ListOrdered, tooltip: "Department course outcome definitions" },

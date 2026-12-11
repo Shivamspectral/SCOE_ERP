@@ -269,6 +269,7 @@ export const grievancesApi = {
 
 export const reportsApi = {
   generate: (kind, filters) => api.get(`/api/reports/${kind}`, filters),
+  department: (filters) => api.get("/api/reports/department", filters),
   download: (token) => api.get(`/api/reports/download/${token}`),
 };
 
