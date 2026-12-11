@@ -105,6 +105,7 @@ export function getNavigationForRole(role) {
           { label: "Faculty & Workload", href: "/faculty", icon: Users, tooltip: "Department faculty directory and workload" },
           { label: "Student Directory", href: "/students", icon: Users, tooltip: "Department student records" },
           { label: "Department Attendance", href: "/attendance", icon: ClipboardCheck, tooltip: "Department attendance records" },
+          { label: "Exam & Results", href: "/examinations", icon: GraduationCap, tooltip: "Department examination schedules and published results" },
           { label: "Timetable Schedule", href: "/timetable", icon: CalendarDays, tooltip: "Department timetable" },
           { label: "Feedback & Grievances", href: "/feedback", icon: LifeBuoy, tooltip: "Department feedback and student support", aliases: ["/support"] },
           { label: "Notices & Circulars", href: "/notices", icon: Bell, tooltip: "Department circulars", aliases: ["/notifications"] },

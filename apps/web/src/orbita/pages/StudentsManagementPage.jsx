@@ -30,7 +30,11 @@ export function StudentsManagementPage() {
   const [selectedStudent, setSelectedStudent] = useState(null);
 
   const allStudents = [...newlyCreatedStudents, ...studentsList.filter((student) => !newlyCreatedStudents.some((created) => created.id === student.id))];
-  const filteredStudents = allStudents.filter((s) => {
+  const hodDepartmentName = String(activeProfile?.dept || "").trim().toLowerCase();
+  const departmentScopedStudents = userRole === "HOD" && hodDepartmentName
+    ? allStudents.filter((student) => String(student.branch || student.department || student.dept || "").trim().toLowerCase() === hodDepartmentName)
+    : allStudents;
+  const filteredStudents = departmentScopedStudents.filter((s) => {
     const matchesSearch =
       String(s.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
       String(s.rollNo || s.roll_number || "").toLowerCase().includes(searchQuery.toLowerCase()) ||

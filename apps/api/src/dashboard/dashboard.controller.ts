@@ -34,18 +34,17 @@ export class DashboardController {
   async summary(@Req() request: AuthenticatedRequest) {
     const client = this.db.forRequest(request);
 
-    // HOD dashboards are intentionally restricted to the Computer Engineering
-    // department. Resolve the department and the caller's active HOD assignment
-    // from trusted database records rather than browser-supplied role data.
+    // Resolve each HOD's department from the caller's trusted active assignment.
     const { data: callerHodRoles, error: callerHodRolesError } = await client.from('role_assignments')
-      .select('department_id').eq('user_id', request.authUser!.id).eq('role', 'hod').eq('status', 'active');
+      .select('department_id').eq('user_id', request.authUser!.id).eq('role', 'hod').eq('status', 'active').limit(1);
     if (callerHodRolesError) throw callerHodRolesError;
     const isHod = (callerHodRoles ?? []).length > 0;
+    const assignedDepartmentId = callerHodRoles?.[0]?.department_id ?? null;
 
-    const { data: department, error: departmentError } = await client.from('departments')
-      .select('id,institution_id,code,name,status')
-      .eq('code', 'COMP').eq('status', 'active').maybeSingle();
-    if (departmentError) throw departmentError;
+    const { data: department, error: departmentError } = assignedDepartmentId
+      ? await client.from('departments').select('id,institution_id,code,name,status')
+          .eq('id', assignedDepartmentId).eq('status', 'active').maybeSingle()
+      : { data: null, error: null };
 
     const { data: profile, error: profileError } = await client.from('profiles')
       .select('institution_id,status').eq('user_id', request.authUser!.id).maybeSingle();
@@ -62,7 +61,7 @@ export class DashboardController {
       !department || profile?.status !== 'active' ||
       profile.institution_id !== department.institution_id || !hodAssignment
     )) {
-      throw new ForbiddenException('The HOD dashboard is not configured for the active Computer Engineering assignment');
+      throw new ForbiddenException('The HOD dashboard is not configured for the caller’s active department assignment');
     }
 
     if (isHod) {

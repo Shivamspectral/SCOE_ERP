@@ -21,7 +21,13 @@ export class FacultyController {
       .select('user_id,department_id,role').eq('institution_id', actor.institution_id)
       .in('role', ['faculty', 'hod']).eq('status', 'active');
     if (assignmentsError) throw assignmentsError;
-    const facultyAssignments = assignments ?? [];
+    let facultyAssignments = assignments ?? [];
+    const { data: hodAssignments, error: hodError } = await client.from('role_assignments')
+      .select('department_id').eq('user_id', userId).eq('role', 'hod').eq('status', 'active').limit(1);
+    if (hodError) throw hodError;
+    if (hodAssignments?.length && !hodAssignments[0].department_id) throw new ForbiddenException('An active HOD department assignment is required');
+    const hodDepartmentId = hodAssignments?.[0]?.department_id ?? null;
+    if (hodDepartmentId) facultyAssignments = facultyAssignments.filter((row) => row.department_id === hodDepartmentId);
     const facultyIds = [...new Set(facultyAssignments.map((row) => row.user_id))];
     if (!facultyIds.length) return { data: [], count: 0 };
 
@@ -47,7 +53,7 @@ export class FacultyController {
 
     const rows = profileRows.map((profile) => {
       const assignment = facultyAssignments.find((row) => row.user_id === profile.user_id);
-      const departmentId = profile.department_id || assignment?.department_id || null;
+      const departmentId = assignment?.department_id || profile.department_id || null;
       const department = departmentId ? departmentById.get(departmentId) ?? null : null;
       return {
         id: profile.user_id,

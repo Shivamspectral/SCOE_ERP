@@ -9,14 +9,25 @@ import { CreateAttendanceSessionDto, ReviewAttendanceDto, SaveAttendanceRecordsD
 export class AttendanceController {
   constructor(private readonly db: SupabaseRequestClient) {}
 
+  private async hodDepartmentId(client: any, userId: string): Promise<string | null> {
+    const { data, error } = await client.from('role_assignments').select('department_id')
+      .eq('user_id', userId).eq('role', 'hod').eq('status', 'active').limit(1);
+    if (error) throw error;
+    if (data?.length && !data[0].department_id) throw new ForbiddenException('An active HOD department assignment is required');
+    return data?.[0]?.department_id ?? null;
+  }
+
   @Get('summary')
   async summary(@Req() request: AuthenticatedRequest) {
     const client = this.db.forRequest(request);
+    const hodDepartmentId = await this.hodDepartmentId(client, request.authUser!.id);
     const countStatus = async (status: 'present' | 'absent' | 'late' | 'excused') => {
-      const { count, error } = await client.from('attendance_records')
-        .select('id,attendance_sessions!inner(status)', { count: 'exact', head: true })
+      let query = client.from('attendance_records')
+        .select('id,attendance_sessions!inner(status,department_id)', { count: 'exact', head: true })
         .in('attendance_sessions.status', ['submitted','verified'])
         .eq('attendance_status', status);
+      if (hodDepartmentId) query = query.eq('attendance_sessions.department_id', hodDepartmentId);
+      const { count, error } = await query;
       if (error) throw error;
       return count ?? 0;
     };
@@ -40,6 +51,8 @@ export class AttendanceController {
     let query = client.from('attendance_sessions')
       .select('id,institution_id,department_id,class_id,subject_id,faculty_user_id,session_date,session_label,academic_year,semester,lecture_no,status,submitted_at,verified_by,verified_at,review_note,created_at,updated_at,departments(name,code),academic_classes(name,division),academic_subjects(name,code)')
       .order('session_date', { ascending: false }).limit(500);
+    const hodDepartmentId = await this.hodDepartmentId(client, request.authUser!.id);
+    if (hodDepartmentId) query = query.eq('department_id', hodDepartmentId);
     if (classId) query = query.eq('class_id', classId);
     if (status && ['draft','submitted','verified','returned'].includes(status)) query = query.eq('status', status);
     if (from && /^\d{4}-\d{2}-\d{2}$/.test(from)) query = query.gte('session_date', from);
@@ -72,6 +85,13 @@ export class AttendanceController {
   @Get('sessions/:id/records')
   async getRecords(@Req() request: AuthenticatedRequest, @Param('id', new ParseUUIDPipe()) id: string) {
     const client = this.db.forRequest(request);
+    const hodDepartmentId = await this.hodDepartmentId(client, request.authUser!.id);
+    if (hodDepartmentId) {
+      const { data: session, error: sessionError } = await client.from('attendance_sessions')
+        .select('id').eq('id', id).eq('department_id', hodDepartmentId).maybeSingle();
+      if (sessionError) throw sessionError;
+      if (!session) throw new NotFoundException('Attendance session not found or outside your department');
+    }
     const { data, error } = await client.from('attendance_records')
       .select('id,session_id,student_id,attendance_status,note,recorded_by,created_at,academic_students(roll_number,registration_number,full_name)')
       .eq('session_id', id).order('created_at', { ascending: true }).limit(500);

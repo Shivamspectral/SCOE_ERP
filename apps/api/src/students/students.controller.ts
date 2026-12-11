@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/supabase-auth.guard';
 import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
 import { SupabaseRequestClient } from '../database/supabase-request-client.service';
@@ -9,6 +9,15 @@ import { CreateStudentDto, UpdateStudentDto } from './student.dto';
 export class StudentsController {
   constructor(private readonly db: SupabaseRequestClient) {}
 
+  private async hodDepartmentId(client: any, userId: string): Promise<string | null> {
+    const { data, error } = await client.from('role_assignments').select('department_id')
+      .eq('user_id', userId).eq('role', 'hod').eq('status', 'active').limit(1);
+    if (error) throw error;
+    if (!data?.length) return null;
+    if (!data[0].department_id) throw new ForbiddenException('An active HOD department assignment is required');
+    return data[0].department_id;
+  }
+
   @Get()
   async list(@Req() request: AuthenticatedRequest, @Query('limit') rawLimit?: string, @Query('offset') rawOffset?: string, @Query('classId') classId?: string, @Query('departmentId') departmentId?: string, @Query('status') status?: string, @Query('search') search?: string) {
     const client = this.db.forRequest(request);
@@ -17,6 +26,8 @@ export class StudentsController {
     let query = client.from('academic_students')
       .select('id,institution_id,department_id,class_id,roll_number,registration_number,full_name,email,status,metadata,created_at,updated_at,departments(name,code),academic_classes(name,year_of_study,division,academic_year)', { count: 'exact' })
       .order('full_name', { ascending: true }).range(offset, offset + limit - 1);
+    const hodDepartmentId = await this.hodDepartmentId(client, request.authUser!.id);
+    if (hodDepartmentId) query = query.eq('department_id', hodDepartmentId);
     if (classId) query = query.eq('class_id', classId);
     if (departmentId) query = query.eq('department_id', departmentId);
     if (status && ['active','inactive','graduated','transferred'].includes(status)) query = query.eq('status', status);
@@ -39,9 +50,12 @@ export class StudentsController {
   @Get(':id')
   async get(@Req() request: AuthenticatedRequest, @Param('id', new ParseUUIDPipe()) id: string) {
     const client = this.db.forRequest(request);
-    const { data, error } = await client.from('academic_students')
+    let query = client.from('academic_students')
       .select('id,institution_id,department_id,class_id,roll_number,registration_number,full_name,email,status,metadata,created_at,updated_at,departments(name,code),academic_classes(name,year_of_study,division,academic_year)')
-      .eq('id', id).maybeSingle();
+      .eq('id', id);
+    const hodDepartmentId = await this.hodDepartmentId(client, request.authUser!.id);
+    if (hodDepartmentId) query = query.eq('department_id', hodDepartmentId);
+    const { data, error } = await query.maybeSingle();
     if (error) throw error;
     if (!data) throw new NotFoundException('Student record not found');
     return data;

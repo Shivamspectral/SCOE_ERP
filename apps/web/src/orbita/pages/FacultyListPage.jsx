@@ -16,17 +16,21 @@ import { usePortal } from "../context/PortalContext";
 import { Breadcrumb } from "../components/Breadcrumb";
 
 export function FacultyListPage() {
-  const { facultyList, departments, toast, backendConfigured, isAuthenticated, session } = usePortal();
+  const { facultyList, departments, toast, backendConfigured, isAuthenticated, session, userRole, activeProfile } = usePortal();
   const liveSession = Boolean(backendConfigured && isAuthenticated && session?.access_token);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDept, setSelectedDept] = useState("All");
+  const hodDepartmentName = String(activeProfile?.dept || "").trim().toLowerCase();
+  const departmentScopedFaculty = userRole === "HOD" && hodDepartmentName
+    ? facultyList.filter((faculty) => String(faculty.dept || faculty.department?.name || "").trim().toLowerCase() === hodDepartmentName)
+    : facultyList;
   const [selectedFaculty, setSelectedFaculty] = useState(null);
   const [messageModalOpen, setMessageModalOpen] = useState(false);
   const [messageSubject, setMessageSubject] = useState("");
   const [messageBody, setMessageBody] = useState("");
 
-  const filteredFaculty = facultyList.filter((f) => {
+  const filteredFaculty = departmentScopedFaculty.filter((f) => {
     const matchesSearch =
       String(f.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
       String(f.subject || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -76,8 +80,8 @@ export function FacultyListPage() {
 
         <div className="flex items-center gap-2">
           <div className="rounded-lg border border-border bg-card px-3.5 py-1.5 text-xs">
-            <span className="text-muted-foreground">Total Faculty: </span>
-            <span className="font-bold text-foreground">{facultyList.length}</span>
+            <span className="text-muted-foreground">{userRole === "HOD" ? "Department Faculty: " : "Total Faculty: "}</span>
+            <span className="font-bold text-foreground">{departmentScopedFaculty.length}</span>
           </div>
         </div>
       </div>
@@ -95,7 +99,7 @@ export function FacultyListPage() {
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        {userRole !== "HOD" && <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground">Department:</span>
           <select
             value={selectedDept}
@@ -105,7 +109,7 @@ export function FacultyListPage() {
             <option value="All">All Departments</option>
             {departments.map((department) => <option key={department.id || department.code} value={department.name}>{department.name}</option>)}
           </select>
-        </div>
+        </div>}
       </div>
 
       {/* Faculty Grid */}

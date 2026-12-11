@@ -16,14 +16,18 @@ import { usePortal } from "../context/PortalContext";
 import { Breadcrumb } from "../components/Breadcrumb";
 
 export function DepartmentsPage() {
-  const { departments, navigate } = usePortal();
+  const { departments, navigate, userRole, activeProfile } = usePortal();
+  const hodDepartmentName = String(activeProfile?.dept || "").trim().toLowerCase();
+  const visibleDepartments = userRole === "HOD" && hodDepartmentName
+    ? departments.filter((department) => String(department.name || "").trim().toLowerCase() === hodDepartmentName || String(department.code || "").trim().toLowerCase() === hodDepartmentName)
+    : departments;
 
   const [searchQuery, setSearchQuery] = useState("");
-  const maxStudents = Math.max(1, ...departments.map((d) => Number(d.studentCount || 0)));
-  const maxFaculty = Math.max(1, ...departments.map((d) => Number(d.facultyCount || 0)));
+  const maxStudents = Math.max(1, ...visibleDepartments.map((d) => Number(d.studentCount || 0)));
+  const maxFaculty = Math.max(1, ...visibleDepartments.map((d) => Number(d.facultyCount || 0)));
   const [selectedDept, setSelectedDept] = useState(null);
 
-  const filteredDepts = departments.filter((d) =>
+  const filteredDepts = visibleDepartments.filter((d) =>
     String(d.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
     String(d.code || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
     String(d.hod || "").toLowerCase().includes(searchQuery.toLowerCase())
@@ -41,10 +45,10 @@ export function DepartmentsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Departments & Centres of Excellence
+            {userRole === "HOD" ? "Department Overview" : "Departments & Centres of Excellence"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Live department directory with linked student and faculty strength.
+            {userRole === "HOD" ? "Your department profile, student strength and faculty strength." : "Live department directory with linked student and faculty strength."}
           </p>
         </div>
 
@@ -61,13 +65,13 @@ export function DepartmentsPage() {
         <div className="rounded-xl border border-border bg-card p-5">
           <h2 className="font-display font-bold text-foreground">Student strength by department</h2>
           <div className="mt-4 flex h-56 items-end gap-2 overflow-x-auto">
-            {departments.map((d) => { const n = Number(d.studentCount || 0); return <div key={d.id} className="flex h-full min-w-[44px] flex-1 flex-col items-center justify-end gap-2"><span className="text-[10px] font-semibold">{n.toLocaleString("en-IN")}</span><div className="flex w-full flex-1 items-end"><div className="w-full rounded-t-md bg-primary" style={{height: (n ? Math.max(4, n / maxStudents * 100) : 0) + "%"}} /></div><span className="text-[10px] text-muted-foreground">{d.code}</span></div>; })}
+            {visibleDepartments.map((d) => { const n = Number(d.studentCount || 0); return <div key={d.id} className="flex h-full min-w-[44px] flex-1 flex-col items-center justify-end gap-2"><span className="text-[10px] font-semibold">{n.toLocaleString("en-IN")}</span><div className="flex w-full flex-1 items-end"><div className="w-full rounded-t-md bg-primary" style={{height: (n ? Math.max(4, n / maxStudents * 100) : 0) + "%"}} /></div><span className="text-[10px] text-muted-foreground">{d.code}</span></div>; })}
           </div>
         </div>
         <div className="rounded-xl border border-border bg-card p-5">
           <h2 className="font-display font-bold text-foreground">Faculty strength by department</h2>
           <div className="mt-4 space-y-3">
-            {departments.map((d) => { const n = Number(d.facultyCount || 0); return <div key={d.id} className="grid grid-cols-[48px_1fr_32px] items-center gap-3"><span className="text-xs text-muted-foreground">{d.code}</span><div className="h-3 rounded-full bg-muted"><div className="h-3 rounded-full bg-success" style={{width: (n / maxFaculty * 100) + "%"}} /></div><span className="text-right text-xs font-semibold">{n}</span></div>; })}
+            {visibleDepartments.map((d) => { const n = Number(d.facultyCount || 0); return <div key={d.id} className="grid grid-cols-[48px_1fr_32px] items-center gap-3"><span className="text-xs text-muted-foreground">{d.code}</span><div className="h-3 rounded-full bg-muted"><div className="h-3 rounded-full bg-success" style={{width: (n / maxFaculty * 100) + "%"}} /></div><span className="text-right text-xs font-semibold">{n}</span></div>; })}
           </div>
         </div>
       </section>
