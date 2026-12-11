@@ -156,8 +156,9 @@ export function LoginPage() {
   };
 
   return (
-    <main className="grid min-h-screen place-items-center bg-cream p-4 sm:p-6">
-      <div className="grid w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-card shadow-2xl md:grid-cols-2">
+    <main className="relative grid min-h-screen place-items-center overflow-hidden bg-cream p-4 sm:p-6">
+      <div aria-hidden="true" className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "linear-gradient(110deg, rgba(12,18,24,.48), rgba(12,18,24,.22)), url(/scoe-campus.jpg)" }} />
+      <div className="relative z-10 grid w-full max-w-5xl overflow-hidden rounded-2xl border border-white/30 bg-card/95 shadow-2xl backdrop-blur-sm md:grid-cols-2">
         {/* Left Branding Panel */}
         <div className="relative flex flex-col justify-center gap-6 bg-primary p-8 text-primary-foreground sm:p-10">
           <div
