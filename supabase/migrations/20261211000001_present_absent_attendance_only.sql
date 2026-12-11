@@ -1,7 +1,8 @@
 -- Attendance is binary across the ERP: present or absent only.
--- Normalize legacy states before enforcing the new constraint.
+-- A legacy "late" entry still means the student attended, so preserve it as present.
+-- Other legacy exception states are normalized to absent before enforcing the constraint.
 update public.attendance_records
-set attendance_status = 'absent'
+set attendance_status = case when attendance_status = 'late' then 'present' else 'absent' end
 where attendance_status not in ('present', 'absent');
 
 alter table public.attendance_records
