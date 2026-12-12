@@ -69,7 +69,7 @@ export function FinancePage() {
 
   return <div className="space-y-6 animate-fade-in-up">
     <Breadcrumb title="Finance & Fee Management" subtitle="Staff-operated fee invoices, outstanding balances and payment ledger" />
-    {!liveSession ? <div className="rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm"><strong>Sign in with an authenticated institutional staff session to access finance records.</div> : <>
+    {!liveSession ? <div className="rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm"><strong>Finance records unavailable.</strong> Sign in with an authenticated institutional staff session to access finance records.</div> : <>
       <div className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">Internal finance ledger only. Recording a payment documents a payment received outside this system; no payment gateway or student/parent portal is connected.</div>
       {error && <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm">{error}</div>}
       <div className="grid gap-3 sm:grid-cols-3">
