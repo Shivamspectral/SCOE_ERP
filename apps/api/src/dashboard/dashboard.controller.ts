@@ -344,7 +344,7 @@ export class DashboardController {
       count('admission_applications', { status: 'under_review' }),
       count('admission_campaigns', { status: 'open' }),
       client.from('role_assignments').select('user_id').eq('role', 'faculty').eq('status', 'active').limit(5000),
-      client.from('marks_records').select('student_id,marks_obtained,max_marks').not('marks_obtained', 'is', null).in('status', ['verified', 'locked']).limit(10000),
+      client.from('marks_records').select('department_id,student_id,marks_obtained,max_marks').not('marks_obtained', 'is', null).in('status', ['verified', 'locked']).limit(10000),
       client.from('academic_students').select('department_id').eq('status', 'active').limit(20000),
       client.from('departments').select('id,code,name').eq('status', 'active').order('name').limit(200),
     ]);
@@ -354,6 +354,28 @@ export class DashboardController {
     if (departmentRows.error) throw departmentRows.error;
     const faculty = new Set((roleRows.data ?? []).map((row) => row.user_id)).size;
     const { averageScore, lowScoreStudents } = summarizeVerifiedMarks(markRows.data ?? []);
+    const resultBuckets = new Map<string, { totalPercent: number; recordCount: number; students: Set<string> }>();
+    for (const row of markRows.data ?? []) {
+      if (!row.department_id) continue;
+      const obtained = Number(row.marks_obtained);
+      const maximum = Number(row.max_marks);
+      if (!Number.isFinite(obtained) || !Number.isFinite(maximum) || maximum <= 0) continue;
+      const bucket = resultBuckets.get(row.department_id) ?? { totalPercent: 0, recordCount: 0, students: new Set<string>() };
+      bucket.totalPercent += (obtained / maximum) * 100;
+      bucket.recordCount += 1;
+      if (row.student_id) bucket.students.add(row.student_id);
+      resultBuckets.set(row.department_id, bucket);
+    }
+    const resultComparison = (departmentRows.data ?? []).map((department) => {
+      const bucket = resultBuckets.get(department.id);
+      return {
+        department: department.code || department.name,
+        name: department.name,
+        averageScore: bucket?.recordCount ? Math.round((bucket.totalPercent / bucket.recordCount) * 10) / 10 : null,
+        resultRecords: bucket?.recordCount ?? 0,
+        studentsWithResults: bucket?.students.size ?? 0,
+      };
+    });
     const attendanceRate = totalAttendance ? Math.round(((presentAttendance + lateAttendance) / totalAttendance) * 1000) / 10 : null;
     const strengthByDepartment = new Map<string, number>();
     for (const row of studentDepartmentRows.data ?? []) {
@@ -366,7 +388,7 @@ export class DashboardController {
     }));
 
     return {
-      students, faculty, departments, classes, subjects, assignments: assignmentCount, departmentStrength,
+      students, faculty, departments, classes, subjects, assignments: assignmentCount, departmentStrength, resultComparison,
       mentees: null, pendingApprovals, pendingTasks, notices, attendanceSessions: submittedSessions,
       attendanceRate, averageScore, lowScoreStudents,
       examSessionsPublished, applicationsUnderReview, openAdmissionCampaigns,
