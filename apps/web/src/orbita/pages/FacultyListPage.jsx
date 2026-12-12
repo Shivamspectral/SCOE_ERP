@@ -2,18 +2,34 @@ import React, { useState } from "react";
 import {
   Users,
   Search,
-  Filter,
   Mail,
   MapPin,
   BookOpen,
   Award,
   ChevronRight,
   X,
-  Send,
-  MessageSquare,
 } from "lucide-react";
 import { usePortal } from "../context/PortalContext";
 import { Breadcrumb } from "../components/Breadcrumb";
+
+const departmentAbbreviation = (faculty) => {
+  const code = String(faculty?.department?.code || "").trim().toUpperCase();
+  if (code) return code === "COMP" ? "COM" : code;
+  const name = String(faculty?.dept || faculty?.department?.name || "").trim().toLowerCase();
+  if (name.includes("artificial intelligence") && name.includes("machine learning")) return "AIML";
+  if (name.includes("artificial intelligence") && name.includes("data science")) return "AIDS";
+  if (name.includes("computer engineering")) return "COM";
+  if (name.includes("civil")) return "CIVIL";
+  if (name.includes("electronics") && (name.includes("telecommunication") || name.includes("telecommunications"))) return "ENTC";
+  if (name.includes("electronics") && (name.includes("computer") || name.includes("communication"))) return "ECE";
+  if (name.includes("cyber")) return "CYBER";
+  if (name.includes("electrical")) return "ELEC";
+  if (name.includes("mechanical")) return "MECH";
+  if (name.includes("information technology")) return "IT";
+  if (name.includes("internet of things")) return "IOT";
+  if (name.includes("first year")) return "FE";
+  return name ? name.toUpperCase() : "Unassigned";
+};
 
 export function FacultyListPage() {
   const { facultyList, departments, toast, backendConfigured, isAuthenticated, session, userRole, activeProfile } = usePortal();
@@ -26,10 +42,6 @@ export function FacultyListPage() {
     ? facultyList.filter((faculty) => hodDepartmentName && String(faculty.dept || faculty.department?.name || "").trim().toLowerCase() === hodDepartmentName)
     : facultyList;
   const [selectedFaculty, setSelectedFaculty] = useState(null);
-  const [messageModalOpen, setMessageModalOpen] = useState(false);
-  const [messageSubject, setMessageSubject] = useState("");
-  const [messageBody, setMessageBody] = useState("");
-
   const filteredFaculty = departmentScopedFaculty.filter((f) => {
     const matchesSearch =
       String(f.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -41,26 +53,6 @@ export function FacultyListPage() {
 
     return matchesSearch && matchesDept;
   });
-
-  const handleSendMessage = (e) => {
-    e.preventDefault();
-    if (liveSession) { toast({ title: "Messaging unavailable", description: "Faculty email or internal messaging is not connected. No message was sent.", variant: "info" }); return; }
-    if (!messageSubject.trim() || !messageBody.trim()) {
-      toast({
-        title: "All Fields Required",
-        description: "Please enter both subject and message body.",
-        variant: "warning",
-      });
-      return;
-    }
-
-    setMessageModalOpen(false);
-    toast({
-      title: "Preview only",
-      description: "Messaging is not connected in preview mode. No memo was sent.",
-      variant: "success",
-    });
-  };
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -107,7 +99,7 @@ export function FacultyListPage() {
             className="h-9 rounded-lg border border-input bg-card px-2.5 text-xs outline-none focus:border-primary"
           >
             <option value="All">All Departments</option>
-            {departments.map((department) => <option key={department.id || department.code} value={department.name}>{department.name}</option>)}
+            {departments.filter((department) => department.code !== "ELEC").map((department) => <option key={department.id || department.code} value={department.name}>{department.code === "COMP" ? "COM" : department.code}</option>)}
           </select>
         </div>}
       </div>
@@ -136,14 +128,14 @@ export function FacultyListPage() {
                 </div>
 
                 <span className="rounded bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground">
-                  {String(f.dept || "Unassigned").split(" ")[0]}
+                  {departmentAbbreviation(f)}
                 </span>
               </div>
 
               <div className="mt-4 space-y-2 text-xs text-muted-foreground">
                 <p className="flex items-center gap-2">
                   <Users className="size-3.5 text-primary shrink-0" />
-                  <span className="font-medium text-foreground">{f.designation || "Faculty"} · {f.dept || "Department not assigned"}</span>
+                  <span className="font-medium text-foreground">{f.designation || "Faculty"} · {departmentAbbreviation(f)}</span>
                 </p>
                 <p className="flex items-center gap-2">
                   <Mail className="size-3.5 text-muted-foreground/70 shrink-0" />
@@ -163,20 +155,7 @@ export function FacultyListPage() {
               >
                 <span>View Workload</span>
               </button>
-              <button
-                onClick={() => {
-                  setSelectedFaculty(f);
-                  setMessageSubject(`Academic Notice: ${f.subject || "Not recorded"}`);
-                  setMessageBody("");
-                  setMessageModalOpen(true);
-                }}
-                disabled={liveSession}
-                title={liveSession ? "Messaging integration is not connected" : "Preview only"}
-                className="flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Send className="size-3.5" />
-                <span>{liveSession ? "Messaging unavailable" : "Message"}</span>
-              </button>
+
             </div>
           </div>
         ))}
@@ -192,7 +171,7 @@ export function FacultyListPage() {
                   {selectedFaculty.name}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  {selectedFaculty.designation} · {selectedFaculty.dept}
+                  {selectedFaculty.designation} · {departmentAbbreviation(selectedFaculty)}
                 </p>
               </div>
               <button
@@ -268,75 +247,7 @@ export function FacultyListPage() {
         </div>
       )}
 
-      {/* Message Modal */}
-      {messageModalOpen && selectedFaculty && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl">
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="font-display text-lg font-bold text-foreground">
-                  Send Academic Memo
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  To: {selectedFaculty.name} ({selectedFaculty.email})
-                </p>
-              </div>
-              <button
-                onClick={() => setMessageModalOpen(false)}
-                className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
 
-            <form onSubmit={handleSendMessage} className="mt-4 space-y-4 text-xs">
-              <div>
-                <label className="block font-medium text-foreground mb-1">
-                  Subject Line
-                </label>
-                <input
-                  type="text"
-                  value={messageSubject}
-                  onChange={(e) => setMessageSubject(e.target.value)}
-                  className="w-full h-9 rounded-lg border border-input bg-card px-2.5 outline-none focus:border-primary text-xs"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-foreground mb-1">
-                  Message Body
-                </label>
-                <textarea
-                  rows={4}
-                  value={messageBody}
-                  onChange={(e) => setMessageBody(e.target.value)}
-                  placeholder="Enter notice regarding syllabus submission, committee meeting or test schedules…"
-                  className="w-full rounded-lg border border-input bg-card p-2.5 outline-none focus:border-primary text-xs"
-                  required
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setMessageModalOpen(false)}
-                  className="rounded-lg border border-border px-3.5 py-1.5 font-semibold text-foreground hover:bg-muted"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 font-semibold text-primary-foreground hover:bg-primary/90"
-                >
-                  <Send className="size-3.5" />
-                  <span>Send Memo</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
