@@ -43,6 +43,7 @@ import { ReportsPage } from "./pages/ReportsPage";
 import { DepartmentReportsPage } from "./pages/DepartmentReportsPage";
 import { UsersManagementPage } from "./pages/UsersManagementPage";
 import { BulkAccountsPage } from "./pages/BulkAccountsPage";
+import { BulkAccountDeletionPage } from "./pages/BulkAccountDeletionPage";
 import { SystemLogsPage } from "./pages/SystemLogsPage";
 
 import { college } from "./data/portalData";
@@ -79,7 +80,7 @@ export default function App() {
     const liveDataRoutes = new Set([
       "/dashboard", "/timetable", "/attendance", "/assignments", "/marks", "/notices", "/notifications", "/profile", "/settings",
       "/academics", "/courses", "/subjects", "/examinations", "/exam-schedule", "/exam-timetable", "/admissions-campaigns", "/admission-applications", "/mentoring", "/classes", "/enrollments", "/documents", "/logs", "/tasks", "/library", "/finance", "/results", "/reports",
-      "/department", "/departments", "/department-reports", "/faculty", "/students", "/approvals", "/users", "/bulk-accounts",
+      "/department", "/departments", "/department-reports", "/faculty", "/students", "/approvals", "/users", "/bulk-accounts", "/bulk-account-deletion",
       ...OPERATION_ROUTES,
     ]);
     if (liveSession && !liveDataRoutes.has(currentRoute)) {
@@ -123,6 +124,7 @@ export default function App() {
       case "/department-reports": return <DepartmentReportsPage />;
       case "/users": return <UsersManagementPage />;
       case "/bulk-accounts": return <BulkAccountsPage />;
+      case "/bulk-account-deletion": return <BulkAccountDeletionPage />;
       case "/logs": return <SystemLogsPage />;
       default: return <DashboardPage />;
     }
