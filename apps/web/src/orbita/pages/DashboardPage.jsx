@@ -231,6 +231,7 @@ export function DashboardPage() {
         secondary: [
           [Building2, "Active Classes", summary.classes || "—", "College-wide", "/classes", "primary"],
           [ClipboardCheck, "Attendance Sessions", summary.attendanceSessions || "—", "College-wide activity", "/attendance", "primary"],
+          [ClipboardCheck, "Attendance Rate", summary.attendanceRate == null ? "—" : String(summary.attendanceRate) + "%", "", "/attendance", "success"],
           [CalendarHeart, "Upcoming Events", (realSession ? "Unavailable" : `${events.length} Active`), (realSession ? "Event service not connected" : `${registeredEvents.size} registered`), "/events", "success"],
           [Bell, "Unread Notices", unreadCount, "Official circulars", "/notices", "accent"],
         ],
