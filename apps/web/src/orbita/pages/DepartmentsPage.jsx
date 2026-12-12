@@ -52,7 +52,6 @@ export function DepartmentsPage() {
     return () => { cancelled = true; };
   }, [isPrincipal, liveSession, session?.access_token]);
 
-  const maxResultScore = Math.max(1, ...resultComparison.map((item) => Number(item.averageScore || 0)));
 
   const filteredDepts = visibleDepartments.filter((d) =>
     String(d.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
