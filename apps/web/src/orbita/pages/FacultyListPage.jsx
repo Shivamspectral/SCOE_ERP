@@ -32,8 +32,7 @@ const departmentAbbreviation = (faculty) => {
 };
 
 export function FacultyListPage() {
-  const { facultyList, departments, toast, backendConfigured, isAuthenticated, session, userRole, activeProfile } = usePortal();
-  const liveSession = Boolean(backendConfigured && isAuthenticated && session?.access_token);
+  const { facultyList, departments, userRole, activeProfile } = usePortal();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDept, setSelectedDept] = useState("All");
@@ -230,17 +229,7 @@ export function FacultyListPage() {
                 >
                   Close
                 </button>
-                <button
-                  onClick={() => {
-                    setMessageSubject(`Academic Notice: ${selectedFaculty.subject || "Not recorded"}`);
-                    setMessageBody("");
-                    setMessageModalOpen(true);
-                  }}
-                  disabled={liveSession}
-                className="rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {liveSession ? "Messaging unavailable" : "Preview Message"}
-                </button>
+
               </div>
             </div>
           </div>
