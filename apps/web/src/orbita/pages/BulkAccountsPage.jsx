@@ -64,7 +64,7 @@ function downloadTemplate() {
 }
 
 export function BulkAccountsPage() {
-  const { session, userRole } = usePortal();
+  const { session, userRole, navigate } = usePortal();
   const [rows, setRows] = useState([]);
   const [fileName, setFileName] = useState("");
   const [results, setResults] = useState([]);
@@ -151,6 +151,7 @@ export function BulkAccountsPage() {
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Identity & access</p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight">Bulk staff accounts</h1>
       <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Create real Supabase Auth accounts, registration IDs, profile links and role assignments from one CSV. Staff only—no student or parent account creation.</p>
+      <button onClick={() => navigate("/bulk-account-deletion")} className="mt-4 rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-muted">Open Bulk Account Deletion</button>
     </header>
 
     <section className="grid gap-3 sm:grid-cols-3">
