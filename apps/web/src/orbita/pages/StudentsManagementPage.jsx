@@ -17,13 +17,13 @@ import { Breadcrumb } from "../components/Breadcrumb";
 import { StudentCreateForm } from "../components/StudentCreateForm";
 
 export function StudentsManagementPage() {
-  const { studentsList, toast, departments, userRole, activeProfile, backendConfigured, isAuthenticated, session } = usePortal();
+  const { studentsList, toast, departments, userRole, activeProfile, scope, backendConfigured, isAuthenticated, session } = usePortal();
   const liveSession = Boolean(backendConfigured && isAuthenticated && session?.access_token);
   const canManageStudents = ["Principal", "Super Admin", "Vice-Principal", "HOD"].includes(userRole);
   const isFaculty = userRole === "Faculty";
   const [createOpen, setCreateOpen] = useState(false);
   const [newlyCreatedStudents, setNewlyCreatedStudents] = useState([]);
-  const defaultDepartmentId = departments.find((department) => department.name?.toLowerCase() === activeProfile.dept?.toLowerCase())?.id || "";
+  const defaultDepartmentId = scope?.department_id || departments.find((department) => department.name?.toLowerCase() === activeProfile.dept?.toLowerCase())?.id || "";
 
   const [searchQuery, setSearchQuery] = useState("");
   const [branchFilter, setBranchFilter] = useState("All");
@@ -31,9 +31,12 @@ export function StudentsManagementPage() {
   const [selectedStudent, setSelectedStudent] = useState(null);
 
   const allStudents = [...newlyCreatedStudents, ...studentsList.filter((student) => !newlyCreatedStudents.some((created) => created.id === student.id))];
+  const hodDepartmentId = scope?.department_id || activeProfile?.department_id || null;
   const hodDepartmentName = String(activeProfile?.dept || "").trim().toLowerCase();
   const departmentScopedStudents = userRole === "HOD"
-    ? allStudents.filter((student) => hodDepartmentName && String(student.branch || student.department || student.dept || "").trim().toLowerCase() === hodDepartmentName)
+    ? allStudents.filter((student) => hodDepartmentId
+      ? student.departmentId === hodDepartmentId
+      : hodDepartmentName && String(student.branch || student.department || student.dept || "").trim().toLowerCase() === hodDepartmentName)
     : allStudents;
   const filteredStudents = departmentScopedStudents.filter((s) => {
     const matchesSearch =

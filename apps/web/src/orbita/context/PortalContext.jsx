@@ -130,6 +130,7 @@ export function PortalProvider({ children }) {
       name: sourceProfile.full_name || sourceProfile.name,
       designation: sourceProfile.title || sourceProfile.designation,
       department_name: sourceProfile.departments?.name || sourceProfile.department_name,
+      department_code: sourceProfile.departments?.code || sourceProfile.department_code,
       email: me.identity?.email || sourceProfile.email || "",
     } : null;
     const accessStatus = me.accessStatus || profile?.status || "profile_missing";
@@ -747,38 +748,49 @@ export function PortalProvider({ children }) {
   useEffect(() => {
     if (!isBackendConfigured || !isAuthenticated || !session?.access_token) return;
     let cancelled = false;
-    api.get("/api/students", { limit: 200, status: "active" }).then((rows) => {
-      if (cancelled || !Array.isArray(rows)) return;
-      setInstitutionStudents(rows.map((row) => {
-        const departmentName = row.departments?.name || "";
-        const className = row.academic_classes?.name || "";
-        const yearOfStudy = Number(row.academic_classes?.year_of_study);
-        const yearLabels = { 1: "FE", 2: "SE", 3: "TE", 4: "BE" };
-        const classYear = className.match(/\b(FE|SE|TE|BE)\b/i)?.[1]?.toUpperCase();
-        const fullName = row.full_name || "Unnamed record";
-        return {
-          id: row.id,
-          classId: row.class_id || null,
-          name: fullName,
-          full_name: fullName,
-          rollNo: row.roll_number || "",
-          roll_number: row.roll_number || "",
-          registrationId: row.registration_number || "",
-          registration_number: row.registration_number || "",
-          email: row.email || "",
-          branch: departmentName,
-          dept: departmentName,
-          year: yearLabels[yearOfStudy] || classYear || className,
-          course: className,
-          cgpa: row.metadata?.cgpa ?? null,
-          status: row.status,
-          avatar: fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase(),
-        };
-      }));
-    }).catch((error) => {
-      console.warn("[students] unable to load staff-managed roster", error);
-      if (!cancelled) setInstitutionStudents([]);
-    });
+    (async () => {
+      try {
+        const rows = [];
+        for (let offset = 0; offset < 10000; offset += 200) {
+          const page = await api.get("/api/students", { limit: 200, offset, status: "active" });
+          if (!Array.isArray(page)) throw new Error("The student directory returned an invalid response.");
+          rows.push(...page);
+          if (page.length < 200) break;
+        }
+        if (cancelled) return;
+        setInstitutionStudents(rows.map((row) => {
+          const departmentName = row.departments?.name || "";
+          const className = row.academic_classes?.name || "";
+          const yearOfStudy = Number(row.academic_classes?.year_of_study);
+          const yearLabels = { 1: "FE", 2: "SE", 3: "TE", 4: "BE" };
+          const classYear = className.match(/\b(FE|SE|TE|BE)\b/i)?.[1]?.toUpperCase();
+          const fullName = row.full_name || "Unnamed record";
+          return {
+            id: row.id,
+            departmentId: row.department_id || null,
+            classId: row.class_id || null,
+            name: fullName,
+            full_name: fullName,
+            rollNo: row.roll_number || "",
+            roll_number: row.roll_number || "",
+            registrationId: row.registration_number || "",
+            registration_number: row.registration_number || "",
+            email: row.email || "",
+            branch: departmentName,
+            dept: departmentName,
+            departmentCode: row.departments?.code || "",
+            year: yearLabels[yearOfStudy] || classYear || className,
+            course: className,
+            cgpa: row.metadata?.cgpa ?? null,
+            status: row.status,
+            avatar: fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase(),
+          };
+        }));
+      } catch (error) {
+        console.warn("[students] unable to load staff-managed roster", error);
+        if (!cancelled) setInstitutionStudents([]);
+      }
+    })();
     return () => { cancelled = true; };
   }, [isBackendConfigured, isAuthenticated, session?.access_token]);
 
@@ -811,6 +823,8 @@ export function PortalProvider({ children }) {
       if (cancelled) return;
       setFacultyDirectory((Array.isArray(rows) ? rows : []).map((row) => ({
         id: row.id,
+        departmentId: row.department_id || null,
+        departmentCode: row.department?.code || "",
         name: row.name || "Faculty member",
         email: row.email || "",
         phone: row.phone || "",

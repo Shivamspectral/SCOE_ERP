@@ -80,7 +80,7 @@ export class DashboardController {
 
       const [
         studentsResult, facultyResult, classes, subjects, assignments, pendingApprovals,
-        pendingTasks, publishedSessionsResult, verifiedMarksResult,
+        pendingTasks, publishedSessionsResult, verifiedMarksResult, classesForChart, studentsForChart,
       ] = await Promise.all([
         client.from('academic_students').select('id', { count: 'exact', head: true })
           .eq('department_id', departmentId).eq('status', 'active'),
@@ -94,14 +94,20 @@ export class DashboardController {
         client.from('attendance_sessions').select('id,session_date')
           .eq('department_id', departmentId).in('status', ['submitted', 'verified'])
           .order('session_date', { ascending: true }).limit(1000),
-        client.from('marks_records').select('student_id,marks_obtained,max_marks')
+        client.from('marks_records').select('student_id,assessment_name,marks_obtained,max_marks')
           .eq('department_id', departmentId).in('status', ['verified', 'locked'])
           .not('marks_obtained', 'is', null).limit(10000),
+        client.from('academic_classes').select('id,name,division,year_of_study')
+          .eq('department_id', departmentId).eq('status', 'active').order('year_of_study', { ascending: true }).limit(500),
+        client.from('academic_students').select('class_id')
+          .eq('department_id', departmentId).eq('status', 'active').limit(20000),
       ]);
       if (studentsResult.error) throw studentsResult.error;
       if (facultyResult.error) throw facultyResult.error;
       if (publishedSessionsResult.error) throw publishedSessionsResult.error;
       if (verifiedMarksResult.error) throw verifiedMarksResult.error;
+      if (classesForChart.error) throw classesForChart.error;
+      if (studentsForChart.error) throw studentsForChart.error;
 
       const facultyIds = [...new Set((facultyResult.data ?? []).map((row) => row.user_id).filter(Boolean))];
       const { data: activeFacultyProfiles, error: facultyProfilesError } = facultyIds.length
@@ -143,6 +149,33 @@ export class DashboardController {
         attendance: bucket.total ? Math.round((bucket.present / bucket.total) * 1000) / 10 : 0,
       }));
       const { averageScore, lowScoreStudents } = summarizeVerifiedMarks(verifiedMarksResult.data ?? []);
+      const studentCountsByClass = new Map<string, number>();
+      for (const row of studentsForChart.data ?? []) {
+        const key = row.class_id ?? 'unassigned';
+        studentCountsByClass.set(key, (studentCountsByClass.get(key) ?? 0) + 1);
+      }
+      const studentStrengthByClass = (classesForChart.data ?? []).map((academicClass) => ({
+        label: academicClass.division ? `${academicClass.name} · ${academicClass.division}` : academicClass.name,
+        students: studentCountsByClass.get(academicClass.id) ?? 0,
+      }));
+      const unassignedStudents = studentCountsByClass.get('unassigned') ?? 0;
+      if (unassignedStudents) studentStrengthByClass.push({ label: 'Unassigned class', students: unassignedStudents });
+      const marksByAssessment = new Map<string, { total: number; records: number }>();
+      for (const row of verifiedMarksResult.data ?? []) {
+        const maximum = Number(row.max_marks);
+        const obtained = Number(row.marks_obtained);
+        if (!Number.isFinite(maximum) || maximum <= 0 || !Number.isFinite(obtained)) continue;
+        const label = String(row.assessment_name || 'Assessment');
+        const bucket = marksByAssessment.get(label) ?? { total: 0, records: 0 };
+        bucket.total += obtained / maximum * 100;
+        bucket.records += 1;
+        marksByAssessment.set(label, bucket);
+      }
+      const marksTrend = [...marksByAssessment.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([assessment, bucket]) => ({
+        assessment,
+        averageScore: Math.round(bucket.total / bucket.records * 10) / 10,
+        records: bucket.records,
+      }));
 
       return {
         department: { id: department.id, code: department.code, name: department.name },
@@ -157,6 +190,8 @@ export class DashboardController {
         attendanceSessions: sessions.length,
         attendanceRate: totalAttendance ? Math.round((presentAttendance / totalAttendance) * 1000) / 10 : null,
         attendanceTrend,
+        studentStrengthByClass,
+        marksTrend,
         averageScore,
         lowScoreStudents,
         // CGPA is not currently stored on the active student records or marks schema.

@@ -17,20 +17,46 @@ import { Breadcrumb } from "../components/Breadcrumb";
 import { safeGet } from "../lib/api";
 
 export function DepartmentsPage() {
-  const { departments, navigate, userRole, activeProfile, backendConfigured, isAuthenticated, session } = usePortal();
+  const { departments, navigate, userRole, activeProfile, scope, backendConfigured, isAuthenticated, session } = usePortal();
+  const hodDepartmentId = scope?.department_id || activeProfile?.department_id || null;
   const hodDepartmentName = String(activeProfile?.dept || "").trim().toLowerCase();
   const visibleDepartments = userRole === "HOD"
-    ? departments.filter((department) => hodDepartmentName && (String(department.name || "").trim().toLowerCase() === hodDepartmentName || String(department.code || "").trim().toLowerCase() === hodDepartmentName))
+    ? departments.filter((department) => hodDepartmentId
+      ? department.id === hodDepartmentId
+      : hodDepartmentName && (String(department.name || "").trim().toLowerCase() === hodDepartmentName || String(department.code || "").trim().toLowerCase() === hodDepartmentName))
     : departments;
 
   const [searchQuery, setSearchQuery] = useState("");
-  const maxStudents = Math.max(1, ...visibleDepartments.map((d) => Number(d.studentCount || 0)));
-  const maxFaculty = Math.max(1, ...visibleDepartments.map((d) => Number(d.facultyCount || 0)));
   const [selectedDept, setSelectedDept] = useState(null);
+  const [departmentSummary, setDepartmentSummary] = useState(null);
+  const [departmentSummaryLoading, setDepartmentSummaryLoading] = useState(false);
+  const maxFaculty = Math.max(1, ...visibleDepartments.map((d) => Number(d.facultyCount || 0)));
+  const studentBars = userRole === "HOD"
+    ? (departmentSummary?.studentStrengthByClass || [])
+    : visibleDepartments.map((department) => ({ label: department.code, students: department.studentCount || 0 }));
+  const maxStudents = Math.max(1, ...studentBars.map((item) => Number(item.students || 0)));
   const isPrincipal = ["Principal", "Vice-Principal"].includes(userRole);
   const liveSession = Boolean(backendConfigured && isAuthenticated && session?.access_token);
   const [resultComparison, setResultComparison] = useState([]);
   const [resultsLoading, setResultsLoading] = useState(false);
+
+  useEffect(() => {
+    if (userRole !== "HOD" || !liveSession) {
+      setDepartmentSummary(null);
+      setDepartmentSummaryLoading(false);
+      return undefined;
+    }
+    let cancelled = false;
+    setDepartmentSummaryLoading(true);
+    safeGet("/api/dashboard/summary", undefined, null)
+      .then((data) => { if (!cancelled) setDepartmentSummary(data || null); })
+      .catch((error) => {
+        console.warn("[department] unable to load department chart data", error);
+        if (!cancelled) setDepartmentSummary(null);
+      })
+      .finally(() => { if (!cancelled) setDepartmentSummaryLoading(false); });
+    return () => { cancelled = true; };
+  }, [userRole, liveSession, session?.access_token]);
 
   useEffect(() => {
     if (!isPrincipal || !liveSession) {
@@ -89,9 +115,9 @@ export function DepartmentsPage() {
 {/* Search Bar */}
       <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <div className="rounded-xl border border-border bg-card p-5">
-          <h2 className="font-display font-bold text-foreground">Student strength by department</h2>
+          <h2 className="font-display font-bold text-foreground">{userRole === "HOD" ? "Student Strength by Class" : "Student Strength by Department"}</h2>
           <div className="mt-4 flex h-56 items-end gap-2 overflow-x-auto">
-            {visibleDepartments.map((d) => { const n = Number(d.studentCount || 0); return <div key={d.id} className="flex h-full min-w-[44px] flex-1 flex-col items-center justify-end gap-2"><span className="text-[10px] font-semibold">{n.toLocaleString("en-IN")}</span><div className="flex w-full flex-1 items-end"><div className="w-full rounded-t-md bg-primary" style={{height: (n ? Math.max(4, n / maxStudents * 100) : 0) + "%"}} /></div><span className="text-[10px] text-muted-foreground">{d.code}</span></div>; })}
+            {departmentSummaryLoading ? <p className="m-auto text-sm text-muted-foreground">Loading student distribution…</p> : studentBars.length ? studentBars.map((item) => { const n = Number(item.students || 0); return <div key={item.label} className="flex h-full min-w-[54px] flex-1 flex-col items-center justify-end gap-2"><span className="text-[10px] font-semibold">{n.toLocaleString("en-IN")}</span><div className="flex w-full flex-1 items-end"><div className="w-full rounded-t-md bg-primary" style={{height: (n ? Math.max(4, n / maxStudents * 100) : 0) + "%"}} /></div><span className="max-w-full truncate text-[10px] text-muted-foreground" title={item.label}>{item.label}</span></div>; }) : <p className="m-auto text-sm text-muted-foreground">No class-wise student records are available yet.</p>}
           </div>
         </div>
         <div className="rounded-xl border border-border bg-card p-5">
@@ -101,6 +127,36 @@ export function DepartmentsPage() {
           </div>
         </div>
       </section>
+
+      {userRole === "HOD" && (
+        <section className="rounded-xl border border-border bg-card p-5">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="font-display font-bold text-foreground">Department Marks Trend</h2>
+              <p className="text-xs text-muted-foreground">Average percentage from verified and locked assessments.</p>
+            </div>
+            <span className="text-xs text-muted-foreground">Assigned department · Verified records only</span>
+          </div>
+          {departmentSummaryLoading ? (
+            <p className="mt-5 py-8 text-center text-sm text-muted-foreground">Loading department marks…</p>
+          ) : departmentSummary?.marksTrend?.length ? (
+            <div className="mt-5 flex h-64 items-end gap-3 overflow-x-auto px-2 pb-2">
+              {departmentSummary.marksTrend.map((item) => {
+                const score = Number(item.averageScore || 0);
+                const height = score > 0 ? Math.max(3, score) : 0;
+                return <div key={item.assessment} className="flex h-full min-w-[72px] flex-1 flex-col items-center justify-end gap-2">
+                  <span className="text-[11px] font-semibold tabular-nums">{score.toFixed(1)}%</span>
+                  <div className="flex w-full flex-1 items-end rounded-t-md bg-muted/50"><div className="w-full rounded-t-md bg-success" style={{ height: `${height}%` }} /></div>
+                  <span className="w-full truncate text-center text-[10px] font-medium text-muted-foreground" title={item.assessment}>{item.assessment}</span>
+                  <span className="text-[9px] text-muted-foreground">{item.records} records</span>
+                </div>;
+              })}
+            </div>
+          ) : (
+            <p className="mt-5 rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground">No verified or locked marks are available yet. The chart will populate after faculty submit marks and an academic approver verifies or locks them.</p>
+          )}
+        </section>
+      )}
 
       {isPrincipal && (
         <section className="rounded-xl border border-border bg-card p-5">

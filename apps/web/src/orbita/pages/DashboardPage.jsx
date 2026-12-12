@@ -274,18 +274,24 @@ export function DashboardPage() {
 
   if (realSession && userRole === "HOD") {
     const attendanceTrend = Array.isArray(summary.attendanceTrend) ? summary.attendanceTrend : [];
+    const marksTrend = Array.isArray(summary.marksTrend) ? summary.marksTrend : [];
     const staffId = activeProfile.registration_id || activeProfile.employee_code || activeProfile.user_id || activeProfile.id || "—";
     const hodMetrics = [
-      [Users, "Faculty Members", summary.faculty, "Active Computer Engineering faculty", "/faculty", "success"],
-      [GraduationCap, "Department Students", summary.students, "Active Computer Engineering enrolments", "/students", "primary"],
-      [Award, "Average CGPA", summary.averageCgpa == null ? "—" : Number(summary.averageCgpa).toFixed(2), summary.averageCgpa == null ? "CGPA records are not available yet" : "Department-wide average", "/reports", "accent"],
-      [Building2, "Active Classes", summary.classes, "Computer Engineering classes", "/classes", "primary"],
+      [Users, "Faculty Members", summary.faculty, "", "/faculty", "success"],
+      [GraduationCap, "Department Students", summary.students, "", "/students", "primary"],
+      [Award, "Average CGPA", summary.averageCgpa == null ? "—" : Number(summary.averageCgpa).toFixed(2), "", "/reports", "accent"],
+      [Building2, "Active Classes", summary.classes, "", "/classes", "primary"],
     ];
     const chartPoints = attendanceTrend.map((item, index) => {
       const x = 38 + index * (524 / Math.max(1, attendanceTrend.length - 1));
       const y = 174 - (Math.max(0, Math.min(100, Number(item.attendance || 0))) * 1.35);
       return { ...item, x, y };
     });
+    const marksPoints = marksTrend.map((item, index) => ({
+      ...item,
+      x: 38 + index * (524 / Math.max(1, marksTrend.length - 1)),
+      y: 174 - (Math.max(0, Math.min(100, Number(item.averageScore || 0))) * 1.35),
+    }));
     return (
       <div className="space-y-5 overflow-x-hidden pb-2 animate-fade-in-up sm:space-y-6">
         <section className="overflow-hidden rounded-2xl bg-primary text-primary-foreground shadow-lg">
@@ -319,7 +325,7 @@ export function DashboardPage() {
             <MetricCard key={label} icon={icon} label={label} value={summaryLoading ? "…" : (value ?? "—")} detail={detail} onClick={() => navigate(href)} tone={tone} />
           ))}
         </section>
-        <section className="grid grid-cols-1 gap-4">
+        <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <Card>
             <CardHeader className="flex-row items-center justify-between pb-3">
               <div><CardTitle>Department Attendance Trend</CardTitle><p className="text-xs text-muted-foreground">Verified attendance across Computer Engineering sessions</p></div>
@@ -336,6 +342,23 @@ export function DashboardPage() {
                   </svg>
                 </div>
               ) : <p className="py-8 text-center text-sm text-muted-foreground">No verified attendance records are available for Computer Engineering yet.</p>}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex-row items-center justify-between pb-3">
+              <div><CardTitle>Department Marks Trend</CardTitle><p className="text-xs text-muted-foreground">Average percentage across verified and locked assessments</p></div>
+              <button onClick={() => navigate("/reports")} className="flex items-center gap-1 text-xs font-medium text-primary hover:underline">View reports <ArrowRight className="size-3.5" /></button>
+            </CardHeader>
+            <CardContent>
+              {summaryLoading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading department marks…</p> : marksPoints.length ? (
+                <div className="h-56 w-full min-w-0">
+                  <svg viewBox="0 0 600 220" role="img" aria-label="Computer Engineering department marks trend" className="h-56 w-full overflow-visible">
+                    {[40, 80, 120, 160].map((y) => <line key={y} x1="28" y1={y} x2="580" y2={y} stroke="currentColor" strokeOpacity=".12" strokeDasharray="4 5" />)}
+                    <polyline points={marksPoints.map((item) => `${item.x},${item.y}`).join(" ")} fill="none" stroke="#16a085" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                    {marksPoints.map((item, index) => <g key={item.assessment || index}><circle cx={item.x} cy={item.y} r="4" fill="#16a085" /><text x={item.x} y="204" fontSize="10" fill="currentColor" textAnchor="middle" opacity=".7">{String(item.assessment || "").slice(0, 12)}</text><text x={item.x} y={Math.max(14, item.y - 12)} fontSize="10" fill="currentColor" textAnchor="middle">{Number(item.averageScore).toFixed(1)}%</text></g>)}
+                  </svg>
+                </div>
+              ) : <p className="py-8 text-center text-sm text-muted-foreground">No verified or locked marks records are available for this department yet.</p>}
             </CardContent>
           </Card>
         </section>

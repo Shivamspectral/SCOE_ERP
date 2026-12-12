@@ -31,13 +31,16 @@ const departmentAbbreviation = (faculty) => {
 };
 
 export function FacultyListPage() {
-  const { facultyList, departments, userRole, activeProfile } = usePortal();
+  const { facultyList, departments, userRole, activeProfile, scope } = usePortal();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDept, setSelectedDept] = useState("All");
+  const hodDepartmentId = scope?.department_id || activeProfile?.department_id || null;
   const hodDepartmentName = String(activeProfile?.dept || "").trim().toLowerCase();
   const departmentScopedFaculty = userRole === "HOD"
-    ? facultyList.filter((faculty) => hodDepartmentName && String(faculty.dept || faculty.department?.name || "").trim().toLowerCase() === hodDepartmentName)
+    ? facultyList.filter((faculty) => hodDepartmentId
+      ? faculty.departmentId === hodDepartmentId
+      : hodDepartmentName && String(faculty.dept || faculty.department?.name || "").trim().toLowerCase() === hodDepartmentName)
     : facultyList;
   const [selectedFaculty, setSelectedFaculty] = useState(null);
   const filteredFaculty = departmentScopedFaculty.filter((f) => {
