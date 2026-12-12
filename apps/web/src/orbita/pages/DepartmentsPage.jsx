@@ -112,7 +112,7 @@ export function DepartmentsPage() {
               {d.description && <p className="mt-3 text-xs text-muted-foreground/90 line-clamp-2 leading-relaxed">{d.description}</p>}
 
               {/* Stats Grid */}
-              <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-3 text-center text-xs">
+              <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border pt-3 text-center text-xs">
                 <div className="rounded-lg bg-muted/40 p-2">
                   <span className="block text-[11px] text-muted-foreground">Students</span>
                   <span className="font-display font-bold text-foreground">{d.studentCount ?? "—"}</span>
@@ -120,10 +120,6 @@ export function DepartmentsPage() {
                 <div className="rounded-lg bg-muted/40 p-2">
                   <span className="block text-[11px] text-muted-foreground">Faculty</span>
                   <span className="font-display font-bold text-foreground">{d.facultyCount ?? "—"}</span>
-                </div>
-                <div className="rounded-lg bg-muted/40 p-2">
-                  <span className="block text-[11px] text-muted-foreground">Staff</span>
-                  <span className="font-display font-bold text-foreground">{d.staffCount ?? 0}</span>
                 </div>
               </div>
 
@@ -172,10 +168,9 @@ export function DepartmentsPage() {
                 {selectedDept.description}
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-lg border border-border p-2.5 text-center"><span className="block text-muted-foreground">Active Students</span><span className="font-display text-base font-bold text-foreground">{selectedDept.studentCount ?? 0}</span></div>
                 <div className="rounded-lg border border-border p-2.5 text-center"><span className="block text-muted-foreground">Faculty</span><span className="font-display text-base font-bold text-foreground">{selectedDept.facultyCount ?? 0}</span></div>
-                <div className="rounded-lg border border-border p-2.5 text-center"><span className="block text-muted-foreground">Total Staff</span><span className="font-display text-base font-bold text-foreground">{selectedDept.staffCount ?? 0}</span></div>
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-border">
