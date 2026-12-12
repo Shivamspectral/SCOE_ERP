@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Building2,
   Users,
@@ -14,9 +14,10 @@ import {
 } from "lucide-react";
 import { usePortal } from "../context/PortalContext";
 import { Breadcrumb } from "../components/Breadcrumb";
+import { safeGet } from "../lib/api";
 
 export function DepartmentsPage() {
-  const { departments, navigate, userRole, activeProfile } = usePortal();
+  const { departments, navigate, userRole, activeProfile, backendConfigured, isAuthenticated, session, isDemoPreview } = usePortal();
   const hodDepartmentName = String(activeProfile?.dept || "").trim().toLowerCase();
   const visibleDepartments = userRole === "HOD"
     ? departments.filter((department) => hodDepartmentName && (String(department.name || "").trim().toLowerCase() === hodDepartmentName || String(department.code || "").trim().toLowerCase() === hodDepartmentName))
@@ -26,6 +27,32 @@ export function DepartmentsPage() {
   const maxStudents = Math.max(1, ...visibleDepartments.map((d) => Number(d.studentCount || 0)));
   const maxFaculty = Math.max(1, ...visibleDepartments.map((d) => Number(d.facultyCount || 0)));
   const [selectedDept, setSelectedDept] = useState(null);
+  const isPrincipal = ["Principal", "Vice-Principal"].includes(userRole);
+  const liveSession = Boolean(backendConfigured && isAuthenticated && session?.access_token && !isDemoPreview);
+  const [resultComparison, setResultComparison] = useState([]);
+  const [resultsLoading, setResultsLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isPrincipal || !liveSession) {
+      setResultComparison([]);
+      setResultsLoading(false);
+      return undefined;
+    }
+    let cancelled = false;
+    setResultsLoading(true);
+    safeGet("/api/dashboard/summary", undefined, null)
+      .then((data) => {
+        if (!cancelled) setResultComparison(Array.isArray(data?.resultComparison) ? data.resultComparison : []);
+      })
+      .catch((error) => {
+        console.warn("[departments] unable to load verified result comparison", error);
+        if (!cancelled) setResultComparison([]);
+      })
+      .finally(() => { if (!cancelled) setResultsLoading(false); });
+    return () => { cancelled = true; };
+  }, [isPrincipal, liveSession, session?.access_token]);
+
+  const maxResultScore = Math.max(1, ...resultComparison.map((item) => Number(item.averageScore || 0)));
 
   const filteredDepts = visibleDepartments.filter((d) =>
     String(d.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -75,6 +102,42 @@ export function DepartmentsPage() {
           </div>
         </div>
       </section>
+
+      {isPrincipal && (
+        <section className="rounded-xl border border-border bg-card p-5">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="font-display font-bold text-foreground">Department Result Comparison</h2>
+              <p className="text-xs text-muted-foreground">Average percentage from verified or locked marks records.</p>
+            </div>
+            <span className="text-xs text-muted-foreground">Institution-wide · Verified results only</span>
+          </div>
+          {resultsLoading ? (
+            <p className="mt-5 py-8 text-center text-sm text-muted-foreground">Loading verified department results…</p>
+          ) : !liveSession ? (
+            <p className="mt-5 rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground">Sign in to a live Principal session to view institutional result comparisons. Demo figures are not used.</p>
+          ) : resultComparison.length && resultComparison.some((item) => item.averageScore !== null && item.averageScore !== undefined) ? (
+            <div className="mt-5 flex h-64 items-end gap-3 overflow-x-auto px-2 pb-2">
+              {resultComparison.map((item) => {
+                const score = item.averageScore == null ? 0 : Number(item.averageScore);
+                const height = score > 0 ? Math.max(3, score / 100 * 100) : 0;
+                return (
+                  <div key={item.department} className="flex h-full min-w-[54px] flex-1 flex-col items-center justify-end gap-2">
+                    <span className="text-[11px] font-semibold tabular-nums">{item.averageScore == null ? "—" : `${score.toFixed(1)}%`}</span>
+                    <div className="flex w-full flex-1 items-end rounded-t-md bg-muted/50">
+                      <div className="w-full rounded-t-md bg-primary" style={{ height: `${height}%` }} />
+                    </div>
+                    <span className="w-full truncate text-center text-[10px] font-medium text-muted-foreground" title={item.name}>{item.department}</span>
+                    <span className="text-[9px] text-muted-foreground">{item.resultRecords} records</span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="mt-5 rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground">No verified marks are available yet. Once faculty submit marks and an academic approver verifies or locks them, department averages will appear here.</p>
+          )}
+        </section>
+      )}
 
       <div className="flex items-center justify-between rounded-xl border border-border bg-card p-4">
         <div className="relative w-full max-w-sm">
