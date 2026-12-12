@@ -157,14 +157,12 @@ export function getNavigationForRole(role) {
           { label: "Approvals & Sanctions", href: "/approvals", icon: FileCheck, tooltip: "Sanctions, budgets and requisitions" },
           { label: "Grievance Redressal Desk", href: "/feedback", icon: LifeBuoy, tooltip: "Institutional grievances & escalation desk", aliases: ["/support"] },
           { label: "Staff Grievances", href: "/staff-grievances", icon: LifeBuoy, tooltip: "Confidential workplace concerns and resolutions" },
-            { label: "Finance & Fees", href: "/finance", icon: Wallet, tooltip: "Staff fee invoices and payment ledger" },
         ],
       },
       {
         title: "System",
         items: [
           { label: "Executive Profile", href: "/profile", icon: UserRound, tooltip: "Principal / VP identity" },
-          { label: "Bulk Staff Accounts", href: "/bulk-accounts", icon: KeyRound, tooltip: "Create staff accounts from CSV" },
           { label: "Settings", href: "/settings", icon: Settings, tooltip: "Security & configurations" },
         ],
       },
@@ -183,10 +181,8 @@ export function getNavigationForRole(role) {
         title: "Identity & Security",
         items: [
           { label: "User Management (IAM)", href: "/users", icon: Users, tooltip: "Manage staff accounts" },
-          { label: "Bulk Staff Accounts", href: "/bulk-accounts", icon: KeyRound, tooltip: "Create staff accounts from CSV" },
           { label: "Approvals & Clearances", href: "/approvals", icon: FileCheck, tooltip: "Root administrative sanction desk" },
           { label: "System Audit Logs", href: "/logs", icon: Shield, tooltip: "Security & transaction logs" },
-          { label: "Finance & Fees", href: "/finance", icon: Wallet, tooltip: "Staff fee invoices and payment ledger" },
         ],
       },
       {
@@ -299,6 +295,8 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
       title: "Operations & Governance",
       items: [
         { label: "Human Resources", href: "/hr", icon: Users, tooltip: "Staff records and employment" },
+        ...(["Principal", "Vice-Principal", "Super Admin", "Coordinator"].includes(userRole) ? [{ label: "Finance & Fees", href: "/finance", icon: Wallet, tooltip: "Staff fee invoices and payment ledger" }] : []),
+        ...(["Principal", "Vice-Principal", "Super Admin"].includes(userRole) ? [{ label: "Bulk Staff Accounts", href: "/bulk-accounts", icon: KeyRound, tooltip: "Create staff accounts from CSV" }] : []),
         { label: "Assignments & Evaluation", href: "/assignments", icon: FileText, tooltip: "Department assignments, grading and evaluation" },
         { label: "Mentor-Mentee Oversight", href: "/mentoring", icon: Users, tooltip: "Department mentor assignments and student follow-ups" },
         { label: "Leave Management", href: "/leave", icon: CalendarDays, tooltip: "Staff leave requests and decisions" },

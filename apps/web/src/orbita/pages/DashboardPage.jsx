@@ -202,7 +202,7 @@ export function DashboardPage() {
           [FileCheck, "Pending Approvals", pendingApprovalsCount, "Department requests", "/approvals", "warning"],
         ],
         secondary: [
-          [Award, "Average CGPA", averageCgpa !== null ? averageCgpa.toFixed(2) : "—", "Department aggregate", "/reports", "success"],
+          [Award, "Average CGPA", summary.averageCgpa == null || !Number.isFinite(Number(summary.averageCgpa)) ? "—" : Number(summary.averageCgpa).toFixed(2), "Department aggregate", "/reports", "success"],
           [ShieldAlert, "Students with Backlogs", backlogStudents, "At least one active backlog", "/students", "warning"],
           [ClipboardCheck, "Average Academic Score", summary.averageScore !== null ? `${summary.averageScore}%` : "—", "Published marks", "/reports", "primary"],
           [Bell, "Unread Notices", unreadCount, "Department circulars", "/notices", "accent"],
