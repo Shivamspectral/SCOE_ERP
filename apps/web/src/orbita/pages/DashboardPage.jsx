@@ -372,11 +372,11 @@ export function DashboardPage() {
     const classSummaries = Array.isArray(summary.classSummaries) ? summary.classSummaries : [];
     const staffId = activeProfile.registration_id || activeProfile.employee_code || activeProfile.user_id || activeProfile.id || "—";
     const metrics = [
-      [Users, "Active Students", summary.students, "Only students in your teaching classes", "/students", "primary"],
-      [ClipboardCheck, "Attendance Rate", summary.attendanceRate == null ? "—" : String(summary.attendanceRate) + "%", "Across your recorded class sessions", "/attendance", "success"],
-      [ShieldAlert, "Students with Backlogs", summary.backlogStudents == null ? "—" : summary.backlogStudents, "Based on available student backlog records", "/students", "warning"],
-      [Award, "Average CGPA", summary.averageCgpa == null ? "—" : Number(summary.averageCgpa).toFixed(2), "Across your assigned class students", "/students", "accent"],
-      [GraduationCap, "Average Result", summary.averageScore == null ? "—" : String(summary.averageScore) + "%", String(summary.resultStudents ?? 0) + " students with verified results", "/marks", "primary"],
+      [Users, "Active Students", summary.students, "", "/students", "primary"],
+      [ClipboardCheck, "Attendance Rate", summary.attendanceRate == null ? "—" : String(summary.attendanceRate) + "%", "", "/attendance", "success"],
+      [ShieldAlert, "Students with Backlogs", summary.backlogStudents == null ? "—" : summary.backlogStudents, "", "/students", "warning"],
+      [Award, "Average CGPA", summary.averageCgpa == null ? "—" : Number(summary.averageCgpa).toFixed(2), "", "/students", "accent"],
+      [GraduationCap, "Average Result", summary.averageScore == null ? "—" : String(summary.averageScore) + "%", "", "/marks", "primary"],
     ];
     const chartPoints = attendanceRows.map((item, index) => ({
       ...item,

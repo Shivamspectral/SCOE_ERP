@@ -4,6 +4,10 @@ import { Breadcrumb } from "../components/Breadcrumb";
 import { usePortal } from "../context/PortalContext";
 import { facultyApi, isBackendConfigured, mentoringApi, studentsApi } from "../lib/api";
 
+const CATEGORIES = ["academic", "personal", "career", "attendance", "other"];
+const listOf = (value) => Array.isArray(value) ? value : Array.isArray(value?.data) ? value.data : [];
+const relationOne = (value) => Array.isArray(value) ? (value[0] || {}) : (value || {});
+
 export function MentoringPage() {
   const { toast, isAuthenticated, session, userRole, departments, activeProfile } = usePortal();
   const liveMode = Boolean(isBackendConfigured && isAuthenticated && session?.access_token);

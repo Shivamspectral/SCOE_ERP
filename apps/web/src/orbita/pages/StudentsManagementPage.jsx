@@ -190,7 +190,7 @@ export function StudentsManagementPage() {
               {filteredStudents.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-sm text-muted-foreground">
-                    No student records match the search criteria.
+                    {isFaculty && liveSession ? "No students are visible because no active teaching-class allocation is linked to your faculty account yet. Ask your HOD or administrator to assign your class in the timetable." : "No student records match the search criteria."}
                   </td>
                 </tr>
               ) : (
