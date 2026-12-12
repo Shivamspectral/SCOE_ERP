@@ -23,7 +23,6 @@ const departmentAbbreviation = (faculty) => {
   if (name.includes("electronics") && (name.includes("telecommunication") || name.includes("telecommunications"))) return "ENTC";
   if (name.includes("electronics") && (name.includes("computer") || name.includes("communication"))) return "ECE";
   if (name.includes("cyber")) return "CYBER";
-  if (name.includes("electrical")) return "ELEC";
   if (name.includes("mechanical")) return "MECH";
   if (name.includes("information technology")) return "IT";
   if (name.includes("internet of things")) return "IOT";
@@ -98,7 +97,7 @@ export function FacultyListPage() {
             className="h-9 rounded-lg border border-input bg-card px-2.5 text-xs outline-none focus:border-primary"
           >
             <option value="All">All Departments</option>
-            {departments.filter((department) => department.code !== "ELEC").map((department) => <option key={department.id || department.code} value={department.name}>{department.code === "COMP" ? "COM" : department.code}</option>)}
+            {departments.map((department) => <option key={department.id || department.code} value={department.name}>{department.code === "COMP" ? "COM" : department.code}</option>)}
           </select>
         </div>}
       </div>

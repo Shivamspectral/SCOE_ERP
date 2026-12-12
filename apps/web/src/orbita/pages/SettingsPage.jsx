@@ -43,7 +43,7 @@ export function SettingsPage() {
   const handleSave = async (e) => {
     e.preventDefault();
     if (!liveSession) {
-      toast({ title: "Preview only", description: "These changes are temporary and were not saved to an account.", variant: "info" });
+      toast({ title: "Settings service unavailable", description: "Account settings are not connected to institutional storage. No changes were saved.", variant: "error" });
       return;
     }
     if (!preferencesLoaded || preferencesLoadFailed) {
@@ -95,7 +95,7 @@ export function SettingsPage() {
                 <input
                   type="checkbox"
                   checked={emailAlerts}
-                  disabled={liveSession && (preferencesLoading || preferencesLoadFailed || saving)}
+                  disabled={!liveSession || preferencesLoading || preferencesLoadFailed || saving}
                   onChange={(e) => setEmailAlerts(e.target.checked)}
                   className="size-4 rounded border-input accent-primary"
                 />
@@ -109,7 +109,7 @@ export function SettingsPage() {
                 <input
                   type="checkbox"
                   checked={smsAlerts}
-                  disabled={liveSession && (preferencesLoading || preferencesLoadFailed || saving)}
+                  disabled={!liveSession || preferencesLoading || preferencesLoadFailed || saving}
                   onChange={(e) => setSmsAlerts(e.target.checked)}
                   className="size-4 rounded border-input accent-primary"
                 />
@@ -123,7 +123,7 @@ export function SettingsPage() {
                 <input
                   type="checkbox"
                   checked={attendanceWarnings}
-                  disabled={liveSession && (preferencesLoading || preferencesLoadFailed || saving)}
+                  disabled={!liveSession || preferencesLoading || preferencesLoadFailed || saving}
                   onChange={(e) => setAttendanceWarnings(e.target.checked)}
                   className="size-4 rounded border-input accent-primary"
                 />
@@ -133,7 +133,7 @@ export function SettingsPage() {
             <div className="flex justify-end pt-2">
               <button
                 type="submit"
-                disabled={saving || (liveSession && (preferencesLoading || preferencesLoadFailed || !preferencesLoaded))}
+                disabled={!liveSession || saving || preferencesLoading || preferencesLoadFailed || !preferencesLoaded}
                 className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-primary/90"
               >
                 <Save className="size-3.5" />

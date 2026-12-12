@@ -6,17 +6,12 @@ import { Card, CardContent } from "../components/Card";
 import { usePortal } from "../context/PortalContext";
 import { academicApi, assignmentsApi, studentsApi } from "../lib/api";
 
-const demoAssignments = [
-  { id: "demo-assignment-1", title: "Data Structures — Unit 2 Problem Set", class_id: "demo-class-1", className: "SE Computer · A", subject_id: "", subjectName: "Data Structures", due_at: "2026-11-05T18:00:00.000Z", max_marks: 20, status: "published", instructions: "Solve the linked-list and stack problems with complexity analysis." },
-  { id: "demo-assignment-2", title: "Database Normalization Worksheet", class_id: "demo-class-2", className: "TE Computer · B", subject_id: "", subjectName: "Database Systems", due_at: "2026-11-08T18:00:00.000Z", max_marks: 15, status: "draft", instructions: "Normalize the provided schema through BCNF." },
-];
-
 const dateLabel = (value) => value ? new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "No due date";
 
 export function AssignmentsPage() {
   const { toast, backendConfigured, isAuthenticated, session, userRole } = usePortal();
   const liveMode = Boolean(backendConfigured && isAuthenticated && session?.access_token);
-  const [assignments, setAssignments] = useState(liveMode ? [] : demoAssignments);
+  const [assignments, setAssignments] = useState([]);
   const [classes, setClasses] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -31,11 +26,10 @@ export function AssignmentsPage() {
 
   useEffect(() => {
     if (!liveMode) {
-      const previewRows = demoAssignments.filter((item) => !statusFilter || item.status === statusFilter);
-      setAssignments(previewRows);
-      setClasses([{ id: "demo-class-1", name: "SE Computer", division: "A" }, { id: "demo-class-2", name: "TE Computer", division: "B" }]);
+      setAssignments([]);
+      setClasses([]);
       setSubjects([]);
-      setSelectedId((current) => previewRows.some((item) => item.id === current) ? current : (previewRows[0]?.id || ""));
+      setSelectedId("");
       return;
     }
     let cancelled = false;
@@ -68,12 +62,8 @@ export function AssignmentsPage() {
       setDrafts({});
       return;
     }
-    if (!liveMode || selectedAssignment.id.startsWith("demo-")) {
-      setStudents([
-        { id: "demo-student-1", roll_number: "01", full_name: "Sample Student One" },
-        { id: "demo-student-2", roll_number: "02", full_name: "Sample Student Two" },
-        { id: "demo-student-3", roll_number: "03", full_name: "Sample Student Three" },
-      ]);
+    if (!liveMode) {
+      setStudents([]);
       setSubmissions([]);
       setDrafts({});
       return;
@@ -103,10 +93,7 @@ export function AssignmentsPage() {
 
   const createAssignment = async (event) => {
     event.preventDefault();
-    if (!liveMode) {
-      toast({ title: "Demo preview is read-only", description: "Connect an authenticated backend to create institutional assignments.", variant: "info" });
-      return;
-    }
+    if (!liveMode) return;
     if (!form.classId || !form.title.trim()) return;
     setCreating(true);
     try {
@@ -130,10 +117,7 @@ export function AssignmentsPage() {
   };
 
   const changeStatus = async (assignment, status) => {
-    if (!liveMode || assignment.id.startsWith("demo-")) {
-      toast({ title: "Demo preview is read-only", description: "Status changes are not saved in preview mode.", variant: "info" });
-      return;
-    }
+    if (!liveMode) return;
     try {
       const updated = await assignmentsApi.updateStatus(assignment.id, status);
       setAssignments((previous) => previous.map((item) => item.id === assignment.id ? { ...item, ...updated } : item));
@@ -165,10 +149,7 @@ export function AssignmentsPage() {
   };
 
   const saveGrade = async (student) => {
-    if (!liveMode || !selectedAssignment || selectedAssignment.id.startsWith("demo-")) {
-      toast({ title: "Demo preview is read-only", description: "Grades in preview mode are not saved to college records.", variant: "info" });
-      return;
-    }
+    if (!liveMode || !selectedAssignment) return;
     const draft = drafts[student.id] || { marks: "", feedback: "", status: "pending" };
     if (draft.marks !== "" && (!Number.isFinite(Number(draft.marks)) || Number(draft.marks) < 0 || (selectedAssignment.max_marks != null && Number(draft.marks) > Number(selectedAssignment.max_marks)))) {
       toast({ title: "Invalid marks", description: `Enter a value between 0 and ${selectedAssignment.max_marks ?? "the allowed maximum"}.`, variant: "warning" });
@@ -195,7 +176,6 @@ export function AssignmentsPage() {
   return (
     <div className="space-y-6 animate-fade-in-up">
       <Breadcrumb title="Assignments & Evaluation" subtitle="Create class assignments, track submissions, record marks and give individual feedback." />
-      {!liveMode && <div className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">Demo workspace · sample assignments and students only. Changes are not saved to college records.</div>}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,0.8fr)]">
         <Card><CardContent className="p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-foreground">Assignment register</h2><p className="mt-1 text-xs text-muted-foreground">{assignments.length} assignments in your permitted scope</p></div>
@@ -219,7 +199,7 @@ export function AssignmentsPage() {
           <h2 className="flex items-center gap-2 font-semibold text-foreground"><Plus className="size-4" /> Create assignment</h2>
           <p className="mt-1 text-xs text-muted-foreground">New assignments start as drafts. Publish when ready for the class.</p>
           <form onSubmit={createAssignment} className="mt-4 space-y-3">
-            <label className="grid gap-1.5 text-xs font-medium text-muted-foreground"><span>Class *</span><select required value={form.classId} onChange={(event) => setForm((previous) => ({ ...previous, classId: event.target.value, subjectId: "" }))} disabled={!liveMode || !canManage} className="rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground"><option value="">{liveMode ? "Choose a class" : "Demo preview"}</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.name}{item.division ? ` · ${item.division}` : ""}</option>)}</select></label>
+            <label className="grid gap-1.5 text-xs font-medium text-muted-foreground"><span>Class *</span><select required value={form.classId} onChange={(event) => setForm((previous) => ({ ...previous, classId: event.target.value, subjectId: "" }))} disabled={!liveMode || !canManage} className="rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground"><option value="">Choose a class</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.name}{item.division ? ` · ${item.division}` : ""}</option>)}</select></label>
             <label className="grid gap-1.5 text-xs font-medium text-muted-foreground"><span>Subject</span><select value={form.subjectId} onChange={(event) => setForm((previous) => ({ ...previous, subjectId: event.target.value }))} disabled={!liveMode || !canManage} className="rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground"><option value="">General / not specified</option>{subjects.filter((item) => !form.classId || !item.class_id || item.class_id === form.classId).map((item) => <option key={item.id} value={item.id}>{item.name}{item.code ? ` · ${item.code}` : ""}</option>)}</select></label>
             <label className="grid gap-1.5 text-xs font-medium text-muted-foreground"><span>Title *</span><input required minLength={2} maxLength={180} value={form.title} onChange={(event) => setForm((previous) => ({ ...previous, title: event.target.value }))} disabled={!liveMode || !canManage} className="rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground" placeholder="e.g. Unit 3 problem set" /></label>
             <label className="grid gap-1.5 text-xs font-medium text-muted-foreground"><span>Instructions</span><textarea maxLength={5000} rows={3} value={form.instructions} onChange={(event) => setForm((previous) => ({ ...previous, instructions: event.target.value }))} disabled={!liveMode || !canManage} className="rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground" placeholder="Brief, requirements and submission guidance" /></label>
@@ -242,7 +222,6 @@ export function AssignmentsPage() {
           </table>
         </div>
         {!students.length && <p className="mt-3 text-sm text-muted-foreground">No active student records are assigned to this class.</p>}
-        {!liveMode && <p className="mt-3 text-xs text-muted-foreground">Preview only — grading inputs are disabled and no marks are saved.</p>}
       </CardContent></Card>}
     </div>
   );

@@ -2,7 +2,6 @@
 import React, { useState } from "react";
 import {
   Lock,
-  ArrowRight,
   LoaderCircle,
   ShieldCheck,
   Eye,
@@ -14,7 +13,6 @@ import {
 } from "lucide-react";
 import { usePortal } from "../context/PortalContext";
 import { college } from "../data/portalData";
-import { demoAccounts } from "../lib/demoAccounts";
 
 /**
  * Authentication screen.
@@ -28,8 +26,7 @@ import { demoAccounts } from "../lib/demoAccounts";
  *    until an institutional administrator approves and assigns a role.
  */
 export function LoginPage() {
-  const { signIn, activateAccount, requestPasswordReset, previewSignIn, backendConfigured, toast } =
-    usePortal();
+  const { signIn, activateAccount, requestPasswordReset, backendConfigured, toast } = usePortal();
 
   const [mode, setMode] = useState("signin"); // "signin" | "activate"
 
@@ -49,26 +46,7 @@ export function LoginPage() {
 
   const describeError = (error) => error?.message || "Please check your details and try again.";
 
-  const handleDemoAccount = async (account) => {
-    if (!import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_ACCOUNTS !== "true") return;
-    setIsLoading(true);
-    try {
-      const roleMap = {
-        Principal: "Principal",
-        Administrator: "Super Admin",
-        Coordinator: "Vice-Principal",
-        "HOD (Computer Eng.)": "HOD",
-        Faculty: "Faculty",
-        Staff: "Staff",
-        "New member (pending)": "Pending",
-      };
-      // This is an isolated UI preview only; no API session or database access is granted.
-      previewSignIn(roleMap[account.label] || "Pending");
-    } catch (error) {
-      toast({ title: "Demo sign-in failed", description: error?.message || "Please try again.", variant: "error" });
-      setIsLoading(false);
-    }
-  };
+
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -92,7 +70,7 @@ export function LoginPage() {
     setIsLoading(true);
     try {
       if (!backendConfigured) {
-        toast({ title: "Choose a demo account", description: "Use one of the development test accounts below to preview role-specific screens.", variant: "info" });
+        toast({ title: "Authentication unavailable", description: "The institutional authentication service is not configured. Contact the system administrator.", variant: "error" });
         return;
       }
 
@@ -156,7 +134,15 @@ export function LoginPage() {
   };
 
   return (
-    <main className="grid min-h-screen place-items-center bg-cream p-4 sm:p-6">
+    <main
+      className="grid min-h-screen place-items-center bg-cream p-4 sm:p-6"
+      style={{
+        backgroundImage: "url('/scoe-campus.png')",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+      }}
+    >
       <div className="grid w-full max-w-5xl overflow-hidden rounded-2xl border border-border bg-card shadow-2xl md:grid-cols-2">
         {/* Left Branding Panel */}
         <div className="relative flex flex-col justify-center gap-6 bg-primary p-8 text-primary-foreground sm:p-10">
@@ -336,7 +322,7 @@ export function LoginPage() {
 
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || !backendConfigured}
               className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#922526] text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-[#7e1f20] disabled:opacity-70 mt-2"
             >
               {isLoading ? (
@@ -353,18 +339,9 @@ export function LoginPage() {
             </button>
           </form>
 
-          {(import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_ACCOUNTS === "true") && (<div className="mt-5 rounded-xl border border-dashed border-primary/35 bg-primary/5 p-3">
-            <div className="mb-2 flex items-center justify-between gap-2"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Quick demo access</p><span className="text-[11px] text-muted-foreground">Preview only · sample data</span></div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {demoAccounts.map((account) => <button key={account.id} type="button" disabled={isLoading} onClick={() => handleDemoAccount(account)} className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border/70 bg-card px-3 py-2.5 text-left transition-colors hover:border-primary/40 hover:bg-muted/50 disabled:opacity-60"><span className="min-w-0"><span className="block text-sm font-semibold text-foreground">{account.label}</span><span className="block truncate text-xs text-muted-foreground">{account.email}</span></span><ArrowRight className="size-4 shrink-0 text-primary" /></button>)}
-            </div>
-          </div>)}
-
           {!backendConfigured && (
             <p className="mt-4 rounded-lg bg-muted/60 p-3 text-center text-[11px] leading-relaxed text-muted-foreground">
-              Running without a backend. Set <span className="font-semibold">VITE_API_BASE_URL</span>{" "}
-              and the Supabase variables in <span className="font-semibold">.env</span> to enable
-              real authentication.
+              Institutional authentication is currently unavailable. Please contact the system administrator.
             </p>
           )}
 

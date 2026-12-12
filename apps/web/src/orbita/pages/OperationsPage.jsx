@@ -54,7 +54,8 @@ const displayValue = (value, key) => key === "enabled_modules" && Array.isArray(
 
 export function OperationsPage({ route }) {
   const config = MODULES[ROUTE_ALIASES[route] || route] || MODULES["/hr"];
-  const { isDemoPreview } = usePortal();
+  const { isAuthenticated, session } = usePortal();
+  const liveSession = Boolean(isBackendConfigured && isAuthenticated && session?.access_token);
   const [records,setRecords] = useState([]);
   const [totalRecords,setTotalRecords] = useState(0);
   const [page,setPage] = useState(0);
@@ -71,7 +72,7 @@ export function OperationsPage({ route }) {
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
-    if (isDemoPreview || !isBackendConfigured) {
+    if (!liveSession) {
       setRecords([]);
       setTotalRecords(0);
       setLoading(false);
@@ -87,7 +88,7 @@ export function OperationsPage({ route }) {
       setRecords([]);
       setTotalRecords(0);
     } finally { setLoading(false); }
-  },[config.key,isDemoPreview,search,status,page,pageSize]);
+  },[config.key,liveSession,search,status,page,pageSize]);
 
   useEffect(()=>{ void load(); },[load]);
 
@@ -113,8 +114,8 @@ export function OperationsPage({ route }) {
 
   const submit = async (event) => {
     event.preventDefault(); setSaving(true); setError(""); setNotice("");
-    if (isDemoPreview || !isBackendConfigured) {
-      setNotice("Demo preview is read-only. Connect an authenticated backend to save institutional records.");
+    if (!liveSession) {
+      setNotice("A live authenticated staff session is required to save institutional records.");
       setSaving(false); return;
     }
     const payload = {};
@@ -157,7 +158,7 @@ export function OperationsPage({ route }) {
   };
 
   const remove = async (record) => {
-    if (isDemoPreview || !isBackendConfigured) { setNotice("Demo preview is read-only. Connect an authenticated backend to manage institutional records."); return; }
+    if (!liveSession) { setNotice("A live authenticated staff session is required to manage institutional records."); return; }
     const label = record.title || record.full_name || record.name || record.ticket_number || record.id;
     if (!window.confirm("Delete this record? This action may be irreversible.\n\n" + label)) return;
     setError(""); setNotice("");
@@ -170,7 +171,7 @@ export function OperationsPage({ route }) {
   };
 
   const update = async (record, key, value) => {
-    if (isDemoPreview || !isBackendConfigured) return;
+    if (!liveSession) return;
     try { await operationsApi.update(config.key,record.id,{[key]:value}); setNotice("Record updated."); await load(); }
     catch(e) { setError(e instanceof Error ? e.message : "Update failed."); }
   };
@@ -184,7 +185,6 @@ export function OperationsPage({ route }) {
       </div>
       <button onClick={()=>{setEditingRecord(null);setForm({});setModal(true);setError("");setNotice("");}} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"><Plus className="size-4"/> New record</button>
     </div>
-    {(isDemoPreview || !isBackendConfigured) && <div className="flex gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm"><AlertCircle className="mt-0.5 size-5 shrink-0 text-amber-600"/><div><p className="font-semibold">Preview mode</p><p className="mt-1 text-muted-foreground">This module is ready to connect to institutional records. Live data and saving require the authenticated API and database migration to be deployed. Demo mode never writes real records.</p></div></div>}
     {notice && <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm">{notice}</div>}
     {error && <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><AlertCircle className="mt-0.5 size-4 shrink-0"/><span>{error}</span><button className="ml-auto" onClick={()=>setError("")} aria-label="Dismiss error"><X className="size-4"/></button></div>}
     <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
@@ -197,8 +197,8 @@ export function OperationsPage({ route }) {
         <table className="w-full text-left text-sm"><thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground"><tr>{columns.map((c)=><th key={c} className="whitespace-nowrap px-4 py-3 font-semibold">{humanize(c)}</th>)}<th className="px-4 py-3 font-semibold">Update status</th><th className="px-4 py-3 font-semibold">Actions</th></tr></thead>
         <tbody className="divide-y divide-border">
           {loading ? <tr><td colSpan={columns.length+2} className="px-4 py-12 text-center text-muted-foreground"><RefreshCw className="mx-auto mb-2 size-5 animate-spin"/>Loading records…</td></tr> :
-          records.length ? records.map((record)=><tr key={record.id} className="hover:bg-muted/30">{columns.map((c)=><td key={c} className="max-w-64 px-4 py-3 text-foreground"><span className="block truncate" title={displayValue(record[c],c)}>{displayValue(record[c],c)}</span></td>)}<td className="px-4 py-3">{config.fields.some((f)=>f[0]==="status") ? <select aria-label={"Update status for "+(record.title||record.full_name||record.name||record.id)} value={record.status||""} onChange={(e)=>void update(record,"status",e.target.value)} disabled={isDemoPreview || !isBackendConfigured} className="max-w-44 rounded-md border border-input bg-background px-2 py-1.5 text-xs disabled:opacity-50">{config.fields.find((f)=>f[0]==="status")?.[4]?.map((s)=><option key={s} value={s}>{humanize(s)}</option>)}</select> : <span className="text-muted-foreground">—</span>}</td><td className="px-4 py-3"><div className="flex items-center gap-2"><button onClick={()=>openEdit(record)} disabled={isDemoPreview || !isBackendConfigured} className="rounded-md border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-40" title="Edit record">Edit</button><button onClick={()=>void remove(record)} disabled={isDemoPreview || !isBackendConfigured} className="inline-flex items-center gap-1 rounded-md border border-destructive/30 px-2.5 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-40" title="Delete record"><Trash2 className="size-3.5"/> Delete</button></div></td></tr>) :
-          <tr><td colSpan={columns.length+2} className="px-4 py-14 text-center"><div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-muted"><Icon className="size-5 text-muted-foreground"/></div><p className="font-semibold text-foreground">{isDemoPreview || !isBackendConfigured ? "Ready for institutional data" : "No records found"}</p><p className="mt-1 text-sm text-muted-foreground">{isDemoPreview || !isBackendConfigured ? "Connect the backend to load and manage records." : "Create a record or adjust your search."}</p></td></tr>}
+          records.length ? records.map((record)=><tr key={record.id} className="hover:bg-muted/30">{columns.map((c)=><td key={c} className="max-w-64 px-4 py-3 text-foreground"><span className="block truncate" title={displayValue(record[c],c)}>{displayValue(record[c],c)}</span></td>)}<td className="px-4 py-3">{config.fields.some((f)=>f[0]==="status") ? <select aria-label={"Update status for "+(record.title||record.full_name||record.name||record.id)} value={record.status||""} onChange={(e)=>void update(record,"status",e.target.value)} disabled={!liveSession} className="max-w-44 rounded-md border border-input bg-background px-2 py-1.5 text-xs disabled:opacity-50">{config.fields.find((f)=>f[0]==="status")?.[4]?.map((s)=><option key={s} value={s}>{humanize(s)}</option>)}</select> : <span className="text-muted-foreground">—</span>}</td><td className="px-4 py-3"><div className="flex items-center gap-2"><button onClick={()=>openEdit(record)} disabled={!liveSession} className="rounded-md border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-40" title="Edit record">Edit</button><button onClick={()=>void remove(record)} disabled={!liveSession} className="inline-flex items-center gap-1 rounded-md border border-destructive/30 px-2.5 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-40" title="Delete record"><Trash2 className="size-3.5"/> Delete</button></div></td></tr>) :
+          <tr><td colSpan={columns.length+2} className="px-4 py-14 text-center"><div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-muted"><Icon className="size-5 text-muted-foreground"/></div><p className="font-semibold text-foreground">{!liveSession ? "Ready for institutional data" : "No records found"}</p><p className="mt-1 text-sm text-muted-foreground">{!liveSession ? "Connect the backend to load and manage records." : "Create a record or adjust your search."}</p></td></tr>}
         </tbody></table>
       </div>
       <div className="flex flex-col gap-3 border-t border-border px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"><span>Showing {totalRecords===0?0:page*pageSize+1}–{Math.min((page+1)*pageSize,totalRecords)} of {totalRecords} records</span><div className="flex items-center gap-2"><button disabled={page===0||loading} onClick={()=>setPage((p)=>Math.max(0,p-1))} className="rounded-md border border-border px-3 py-1.5 disabled:opacity-40">Previous</button><span>Page {page+1} of {Math.max(1,Math.ceil(totalRecords/pageSize))}</span><button disabled={loading||(page+1)*pageSize>=totalRecords} onClick={()=>setPage((p)=>p+1)} className="rounded-md border border-border px-3 py-1.5 disabled:opacity-40">Next</button></div><span>Institution-scoped workspace</span></div>

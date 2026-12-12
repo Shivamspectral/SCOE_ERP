@@ -17,7 +17,7 @@ import { Breadcrumb } from "../components/Breadcrumb";
 import { safeGet } from "../lib/api";
 
 export function DepartmentsPage() {
-  const { departments, navigate, userRole, activeProfile, backendConfigured, isAuthenticated, session, isDemoPreview } = usePortal();
+  const { departments, navigate, userRole, activeProfile, backendConfigured, isAuthenticated, session } = usePortal();
   const hodDepartmentName = String(activeProfile?.dept || "").trim().toLowerCase();
   const visibleDepartments = userRole === "HOD"
     ? departments.filter((department) => hodDepartmentName && (String(department.name || "").trim().toLowerCase() === hodDepartmentName || String(department.code || "").trim().toLowerCase() === hodDepartmentName))
@@ -28,7 +28,7 @@ export function DepartmentsPage() {
   const maxFaculty = Math.max(1, ...visibleDepartments.map((d) => Number(d.facultyCount || 0)));
   const [selectedDept, setSelectedDept] = useState(null);
   const isPrincipal = ["Principal", "Vice-Principal"].includes(userRole);
-  const liveSession = Boolean(backendConfigured && isAuthenticated && session?.access_token && !isDemoPreview);
+  const liveSession = Boolean(backendConfigured && isAuthenticated && session?.access_token);
   const [resultComparison, setResultComparison] = useState([]);
   const [resultsLoading, setResultsLoading] = useState(false);
 
@@ -114,7 +114,7 @@ export function DepartmentsPage() {
           {resultsLoading ? (
             <p className="mt-5 py-8 text-center text-sm text-muted-foreground">Loading verified department results…</p>
           ) : !liveSession ? (
-            <p className="mt-5 rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground">Sign in to a live Principal session to view institutional result comparisons. Demo figures are not used.</p>
+            <p className="mt-5 rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground">Sign in to a live Principal session to view institutional result comparisons. Only verified institutional result records are included.</p>
           ) : resultComparison.length && resultComparison.some((item) => item.averageScore !== null && item.averageScore !== undefined) ? (
             <div className="mt-5 flex h-64 items-end gap-3 overflow-x-auto px-2 pb-2">
               {resultComparison.map((item) => {

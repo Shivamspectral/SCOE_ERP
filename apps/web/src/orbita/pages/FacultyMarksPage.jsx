@@ -15,7 +15,7 @@ import { Breadcrumb } from "../components/Breadcrumb";
 import { isBackendConfigured, marksApi, studentsApi } from "../lib/api";
 
 export function FacultyMarksPage() {
-  const { marksList: previewMarks, updateStudentMarks: updatePreviewMarks, addSystemLog, toast, session } = usePortal();
+  const { toast, session } = usePortal();
   const [liveMarks, setLiveMarks] = useState(null);
   const [liveLoading, setLiveLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -52,7 +52,7 @@ export function FacultyMarksPage() {
         console.warn("[marks] live marks could not be loaded", error);
         if (!cancelled) {
           setLiveMarks([]);
-          toast({ title: "Could not load institutional marks", description: error?.message || "Sample marks are hidden until institutional records can be loaded.", variant: "error" });
+          toast({ title: "Could not load institutional marks", description: error?.message || "Institutional marks are not available in your permitted scope.", variant: "error" });
         }
       })
       .finally(() => { if (!cancelled) setLiveLoading(false); });
@@ -60,20 +60,17 @@ export function FacultyMarksPage() {
   }, [liveMode, session?.access_token]);
 
   // Never show synthetic marks to a signed-in user while live records are loading or unavailable.
-  const displayedMarks = liveMode ? (liveMarks ?? []) : previewMarks;
+  const displayedMarks = liveMode ? (liveMarks ?? []) : [];
   const changeMarks = (studentId, inSem, endSem) => {
     const validScore = (value, maximum) => value === "" || (Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= maximum);
     if (!validScore(inSem, 30) || !validScore(endSem, 70)) {
       toast({ title: "Invalid marks", description: "In-sem marks must be 0–30 and end-sem marks must be 0–70.", variant: "warning" });
       return;
     }
-    if (liveMarks) {
-      setLiveMarks((prev) => prev.map((student) => student.id === studentId
-        ? { ...student, marksInSem: inSem === "" ? "" : Number(inSem), marksEndSem: endSem === "" ? "" : Number(endSem) }
-        : student));
-    } else {
-      updatePreviewMarks(studentId, inSem === "" ? 0 : inSem, endSem === "" ? 0 : endSem);
-    }
+    if (!liveMode || !liveMarks) return;
+    setLiveMarks((prev) => prev.map((student) => student.id === studentId
+      ? { ...student, marksInSem: inSem === "" ? "" : Number(inSem), marksEndSem: endSem === "" ? "" : Number(endSem) }
+      : student));
   };
 
   const persistMarks = async () => {
@@ -140,10 +137,9 @@ export function FacultyMarksPage() {
     try {
       const saved = await persistMarks();
       if (!saved) {
-        toast({ title: "Demo preview only", description: "These sample marks are not connected to a college database and will not be saved.", variant: "info" });
+        toast({ title: "Authenticated staff session required", description: "Sign in to the institutional ERP to save marks.", variant: "error" });
         return;
       }
-      addSystemLog("Saved draft examination marks", "Success");
       toast({ title: "Draft marks saved", description: "Marks were saved to the institutional database.", variant: "success" });
     } catch (error) {
       toast({ title: "Could not save marks", description: error?.message || "Check your access and try again.", variant: "error" });
@@ -155,7 +151,7 @@ export function FacultyMarksPage() {
     try {
       const saved = await persistMarks();
       if (!saved) {
-        toast({ title: "Demo preview only", description: "Sample marks cannot be submitted to an institution or SPPU.", variant: "info" });
+        toast({ title: "Authenticated staff session required", description: "Sign in to the institutional ERP to submit marks for review.", variant: "error" });
         return;
       }
       const records = Array.isArray(saved) ? saved : [];
@@ -168,7 +164,6 @@ export function FacultyMarksPage() {
         return;
       }
       await Promise.all(eligible.map((record) => marksApi.submit(record.id)));
-      addSystemLog("Submitted examination marks for internal review", "Success");
       toast({ title: "Submitted for internal review", description: "The marks are recorded in the ERP review workflow. This does not upload anything to SPPU.", variant: "success" });
     } catch (error) {
       toast({ title: "Submission failed", description: error?.message || "Check your access and try again.", variant: "error" });
@@ -197,14 +192,14 @@ export function FacultyMarksPage() {
 
         <div className="flex items-center gap-2">
           <button
-            onClick={handleSaveMarks} disabled={saving || (liveMode && (liveLoading || !liveMarks))}
+            onClick={handleSaveMarks} disabled={!liveMode || saving || liveLoading || !liveMarks}
             className="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium text-foreground shadow-sm hover:bg-muted"
           >
             <Save className="size-4 text-muted-foreground" />
             <span>Save Draft</span>
           </button>
           <button
-            onClick={() => setConfirmModalOpen(true)} disabled={saving || (liveMode && (liveLoading || !liveMarks))}
+            onClick={() => setConfirmModalOpen(true)} disabled={!liveMode || saving || liveLoading || !liveMarks}
             className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90"
           >
             <Send className="size-4" />
@@ -220,12 +215,10 @@ export function FacultyMarksPage() {
             Subject Evaluation
           </span>
           <h2 className="mt-0.5 font-display text-lg font-bold text-foreground">
-            {liveMode ? "Institutional Assessment Records" : "Data Structures & Algorithms (310242)"}
+            Institutional Assessment Records
           </h2>
           <p className="text-xs text-muted-foreground">
-            {liveMode
-              ? "Assessment records shown below are loaded from your authorized institutional scope. Configure class and subject assignments to narrow this register."
-              : "Demo preview · TE Computer Div A · Sample academic year and coordinator details"}
+            {liveMode ? "Assessment records shown below are loaded from your authorized institutional scope." : "Sign in with an authenticated staff account to load assigned assessment records."}
           </p>
         </div>
 
@@ -298,7 +291,7 @@ export function FacultyMarksPage() {
               {liveLoading ? (
                 <tr><td colSpan={7} className="px-4 py-8 text-center text-sm text-muted-foreground">Loading institutional marks…</td></tr>
               ) : filteredStudents.length === 0 ? (
-                <tr><td colSpan={7} className="px-4 py-8 text-center text-sm text-muted-foreground">{liveMode ? "No institutional student or marks records are available in your permitted scope." : "No sample marks match your search."}</td></tr>
+                <tr><td colSpan={7} className="px-4 py-8 text-center text-sm text-muted-foreground">No institutional student or marks records are available in your permitted scope.</td></tr>
               ) : filteredStudents.map((s) => {
                 const inSem = Number(s.marksInSem || 0);
                 const endSem = Number(s.marksEndSem || 0);
@@ -327,7 +320,7 @@ export function FacultyMarksPage() {
                         min="0"
                         max="30"
                         step="0.01"
-                        disabled={liveMode && ["submitted", "verified", "locked"].includes(s.inSemStatus)}
+                        disabled={!liveMode || ["submitted", "verified", "locked"].includes(s.inSemStatus)}
                         value={s.marksInSem}
                         onChange={(e) =>
                           changeMarks(s.id, e.target.value, s.marksEndSem)
@@ -341,7 +334,7 @@ export function FacultyMarksPage() {
                         min="0"
                         max="70"
                         step="0.01"
-                        disabled={liveMode && ["submitted", "verified", "locked"].includes(s.endSemStatus)}
+                        disabled={!liveMode || ["submitted", "verified", "locked"].includes(s.endSemStatus)}
                         value={s.marksEndSem}
                         onChange={(e) =>
                           changeMarks(s.id, s.marksInSem, e.target.value)

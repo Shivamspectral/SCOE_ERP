@@ -3,7 +3,7 @@ import { Clock, MapPin, Download, Filter, Calendar, User, BookOpen, Plus, Save, 
 import { Breadcrumb } from "../components/Breadcrumb";
 import { Card, CardContent } from "../components/Card";
 import { Badge } from "../components/Badge";
-import { weeklyTimetable, college } from "../data/portalData";
+import { college } from "../data/portalData";
 import { usePortal } from "../context/PortalContext";
 
 const groupTimetableRows = (rows) => {
@@ -70,7 +70,7 @@ export function TimetablePage() {
 
   const createTimetableEntry = async (event) => {
     event.preventDefault();
-    if (!liveSession) return toast({ title: "Demo preview only", description: "Sample timetable entries are read-only.", variant: "info" });
+    if (!liveSession) return;
     if (!selectedDepartmentId || !entryForm.facultyId || !entryForm.subject.trim() || !entryForm.cohort.trim() || !entryForm.startsAt || !entryForm.endsAt) {
       return toast({ title: "Missing timetable details", description: "Choose a department and faculty member, and complete subject, cohort and time fields.", variant: "warning" });
     }
@@ -87,7 +87,7 @@ export function TimetablePage() {
       toast({ title: "Could not create timetable entry", description: error?.message || "Check department scope, faculty assignment and room/cohort conflicts.", variant: "error" });
     } finally { setSavingEntry(false); }
   };
-  const schedule = liveSession ? (liveTimetable ?? {}) : weeklyTimetable;
+  const schedule = liveSession ? (liveTimetable ?? {}) : [];
   const [selectedDay, setSelectedDay] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
   const [selectedSlot, setSelectedSlot] = useState(null);

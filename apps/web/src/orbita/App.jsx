@@ -58,7 +58,7 @@ const OPERATION_ROUTES = new Set([
 ]);
 
 export default function App() {
-  const { isAuthenticated, currentRoute, userRole, logout, isDemoPreview, backendConfigured, session, navigate } = usePortal();
+  const { isAuthenticated, currentRoute, userRole, logout, backendConfigured, session, navigate } = usePortal();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
@@ -75,7 +75,7 @@ export default function App() {
   }
 
   const renderCurrentPage = () => {
-    const liveSession = Boolean(backendConfigured && isAuthenticated && session?.access_token && !isDemoPreview);
+    const liveSession = Boolean(backendConfigured && isAuthenticated && session?.access_token);
     const liveDataRoutes = new Set([
       "/dashboard", "/timetable", "/attendance", "/assignments", "/marks", "/notices", "/notifications", "/profile", "/settings",
       "/academics", "/courses", "/subjects", "/examinations", "/exam-schedule", "/exam-timetable", "/admissions-campaigns", "/admission-applications", "/mentoring", "/classes", "/enrollments", "/documents", "/logs", "/tasks", "/library", "/finance", "/results", "/reports",
@@ -83,7 +83,7 @@ export default function App() {
       ...OPERATION_ROUTES,
     ]);
     if (liveSession && !liveDataRoutes.has(currentRoute)) {
-      return <section className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-7 shadow-sm"><div className="mb-4 inline-flex rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">LIVE DATA SAFETY</div><h1 className="font-display text-2xl font-bold text-foreground">This module is not connected to live records yet</h1><p className="mt-3 text-sm leading-relaxed text-muted-foreground">Sample fixtures are intentionally hidden for authenticated institutional accounts. This module needs its database workflows, permissions, and acceptance tests connected before it can operate on college records.</p><button onClick={() => navigate("/dashboard")} className="mt-6 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Back to live dashboard</button></section>;
+      return <section className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-7 shadow-sm"><div className="mb-4 inline-flex rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">LIVE DATA SAFETY</div><h1 className="font-display text-2xl font-bold text-foreground">This module is not connected to live records yet</h1><p className="mt-3 text-sm leading-relaxed text-muted-foreground">This module requires its database workflows, permissions, and acceptance tests before it can operate on college records.</p><button onClick={() => navigate("/dashboard")} className="mt-6 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Back to live dashboard</button></section>;
     }
     if (OPERATION_ROUTES.has(currentRoute)) return <OperationsPage route={currentRoute} />;
     switch (currentRoute) {
@@ -132,7 +132,6 @@ export default function App() {
     <Sidebar collapsed={sidebarCollapsed} mobileOpen={mobileSidebarOpen} onClose={() => setMobileSidebarOpen(false)} />
     <div className={`flex min-h-screen flex-col transition-all duration-300 ${sidebarCollapsed ? "lg:pl-[76px]" : "lg:pl-64"}`}>
       <Navbar onMenuClick={() => setMobileSidebarOpen(true)} onCollapseToggle={() => setSidebarCollapsed(!sidebarCollapsed)} collapsed={sidebarCollapsed} />
-      {isDemoPreview && <div className="mx-4 mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 sm:mx-6"><strong className="font-semibold">DEMO PREVIEW — sample data only.</strong>{" "}This workspace is not connected to an authenticated staff account. Changes are not saved to college records.</div>}
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">{renderCurrentPage()}</main>
       <footer className="border-t border-border px-6 py-4 text-center text-xs text-muted-foreground bg-card/40"><p>© 2026 {college.name} ({college.group}). {college.system}.{" "}<span className="text-muted-foreground/80 font-medium">Developed by {college.developer}</span></p></footer>
     </div>

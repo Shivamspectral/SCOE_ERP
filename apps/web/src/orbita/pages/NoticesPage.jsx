@@ -15,7 +15,7 @@ import {
 import { Breadcrumb } from "../components/Breadcrumb";
 import { Card, CardHeader, CardTitle, CardContent } from "../components/Card";
 import { Badge } from "../components/Badge";
-import { notices as initialNotices, noticeCategoryColor, college } from "../data/portalData";
+import { noticeCategoryColor, college } from "../data/portalData";
 import { usePortal } from "../context/PortalContext";
 import { noticesApi } from "../lib/api";
 
@@ -23,7 +23,7 @@ export function NoticesPage() {
   const { toast, backendConfigured, isAuthenticated, session } = usePortal();
   const [notices, setNotices] = useState(null);
   const realSession = Boolean(backendConfigured && isAuthenticated && session?.access_token);
-  const displayedNotices = realSession ? (notices ?? []) : initialNotices;
+  const displayedNotices = realSession ? (notices ?? []) : [];
 
   useEffect(() => {
     if (!backendConfigured || !isAuthenticated || !session?.access_token) return;

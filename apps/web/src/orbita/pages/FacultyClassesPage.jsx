@@ -29,11 +29,6 @@ const localDateString = (date = new Date()) => {
 
 export function FacultyClassesPage() {
   const {
-    facultyClassesList,
-    attendanceSheet: demoAttendanceSheet,
-    toggleStudentAttendance,
-    markAllClassAttendance,
-    saveAttendanceSheet,
     addSystemLog,
     toast,
     backendConfigured,
@@ -71,16 +66,16 @@ export function FacultyClassesPage() {
     return () => { cancelled = true; };
   }, [liveSession, session?.access_token]);
 
-  const [selectedClassId, setSelectedClassId] = useState("cls-1");
+  const [selectedClassId, setSelectedClassId] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [selectedDivision, setSelectedDivision] = useState("All");
 
-  const availableClasses = liveSession ? (liveClasses ?? []) : facultyClassesList;
+  const availableClasses = liveSession ? (liveClasses ?? []) : [];
   const currentClass = availableClasses.find((item) => item.id === selectedClassId) || availableClasses[0] || {
     id: "", courseName: "No class assigned", courseCode: "", division: "—", branch: "", year: "",
   };
-  const currentRoster = liveSession ? liveRoster : demoAttendanceSheet.map((student) => ({ ...student, status: ["Present", "Absent"].includes(student.status) ? student.status : "Pending" }));
+  const currentRoster = liveSession ? liveRoster : [];
 
   useEffect(() => {
     if (!liveSession || !selectedClassId || !liveClasses?.some((item) => item.id === selectedClassId)) return;
@@ -120,12 +115,10 @@ export function FacultyClassesPage() {
 
   const handleToggle = (studentId, status) => {
     if (liveSession) setLiveRoster((prev) => prev.map((student) => student.id === studentId ? { ...student, status } : student));
-    else toggleStudentAttendance(studentId, status);
   };
 
   const handleMarkAll = (status) => {
     if (liveSession) setLiveRoster((prev) => prev.map((student) => ({ ...student, status })));
-    else markAllClassAttendance(status);
   };
 
   // Filter students
@@ -180,21 +173,13 @@ export function FacultyClassesPage() {
       return;
     }
 
-    saveAttendanceSheet(currentClass.id);
-    addSystemLog(
-      `Marked attendance for ${currentClass.courseName} (${currentClass.division}): ${presentCount} Present, ${absentCount} Absent`,
-      "Success"
-    );
-    toast({
-      title: "Attendance Saved & Synchronized",
-      description: `Updated record for ${currentClass.courseName} (${presentCount}/${currentRoster.length} Present).`,
-      variant: "success",
-    });
+    toast({ title: "Attendance unavailable", description: "A live authenticated attendance service is required.", variant: "error" });
+    return;
   };
 
   const handleSubmitAttendance = async () => {
     if (!liveSession) {
-      toast({ title: "Preview only", description: "Demo attendance is not submitted to college records.", variant: "info" });
+      toast({ title: "Attendance unavailable", description: "A live authenticated attendance service is required.", variant: "error" });
       return;
     }
     if (!liveAttendanceSession?.id) {

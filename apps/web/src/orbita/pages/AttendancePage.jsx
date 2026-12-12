@@ -6,17 +6,10 @@ import { Badge } from "../components/Badge";
 import { usePortal } from "../context/PortalContext";
 import { attendanceApi } from "../lib/api";
 
-const previewSessions = [
-  { id: "preview-att-001", session_date: "2026-10-27", session_label: "Lecture 2", status: "submitted", departments: { name: "Computer Engineering" }, academic_classes: { name: "SE Computer", division: "A" }, academic_subjects: { name: "Data Structures" }, submitted_at: "2026-10-27T09:35:00.000Z" },
-  { id: "preview-att-002", session_date: "2026-10-27", session_label: "Practical 1", status: "submitted", departments: { name: "Computer Engineering" }, academic_classes: { name: "TE Computer", division: "B" }, academic_subjects: { name: "Database Systems" }, submitted_at: "2026-10-27T11:10:00.000Z" },
-  { id: "preview-att-003", session_date: "2026-10-26", session_label: "Lecture 1", status: "verified", departments: { name: "Information Technology" }, academic_classes: { name: "SE IT", division: "A" }, academic_subjects: { name: "Computer Networks" }, submitted_at: "2026-10-26T08:55:00.000Z", verified_at: "2026-10-26T10:00:00.000Z" },
-  { id: "preview-att-004", session_date: "2026-10-24", session_label: "Lecture 3", status: "returned", review_note: "Please reconcile the absent count with the signed roll call.", departments: { name: "Computer Engineering" }, academic_classes: { name: "BE Computer", division: "A" }, academic_subjects: { name: "Software Engineering" } },
-];
-
 export function AttendancePage() {
-  const { toast, backendConfigured, isAuthenticated, session, userRole, activeProfile } = usePortal();
+  const { toast, backendConfigured, isAuthenticated, session, userRole } = usePortal();
   const liveMode = Boolean(backendConfigured && isAuthenticated && session?.access_token);
-  const [reviewSessions, setReviewSessions] = useState(liveMode ? [] : previewSessions);
+  const [reviewSessions, setReviewSessions] = useState([]);
   const [summary, setSummary] = useState(null);
   const [expandedSessionId, setExpandedSessionId] = useState(null);
   const [sessionRecords, setSessionRecords] = useState([]);
@@ -33,16 +26,9 @@ export function AttendancePage() {
 
   useEffect(() => {
     if (!liveMode) {
-      const hodDepartmentName = String(activeProfile?.dept || "").trim().toLowerCase();
-      const departmentSessions = userRole === "HOD"
-        ? previewSessions.filter((item) => hodDepartmentName && String(item.departments?.name || "").trim().toLowerCase() === hodDepartmentName)
-        : previewSessions;
-      const filtered = departmentSessions.filter((item) =>
-        (!sessionStatus || item.status === sessionStatus)
-        && (!sessionFrom || item.session_date >= sessionFrom)
-        && (!sessionTo || item.session_date <= sessionTo)
-      );
-      setReviewSessions(filtered);
+      setReviewSessions([]);
+      setSummary(null);
+      setReviewLoading(false);
       return;
     }
     let cancelled = false;
@@ -60,7 +46,7 @@ export function AttendancePage() {
       }
     }).finally(() => { if (!cancelled) setReviewLoading(false); });
     return () => { cancelled = true; };
-  }, [liveMode, session?.access_token, sessionStatus, sessionFrom, sessionTo, userRole, activeProfile?.dept]);
+  }, [liveMode, session?.access_token, sessionStatus, sessionFrom, sessionTo, userRole]);
 
   const toggleSessionRecords = async (record) => {
     if (expandedSessionId === record.id) {
@@ -72,13 +58,7 @@ export function AttendancePage() {
     setExpandedSessionId(record.id);
     setSessionRecords([]);
     setRecordsError("");
-    if (!liveMode) {
-      setSessionRecords([
-        { id: "preview-record-1", academic_students: { roll_number: "01", full_name: "Sample Student One" }, attendance_status: "present" },
-        { id: "preview-record-2", academic_students: { roll_number: "02", full_name: "Sample Student Two" }, attendance_status: "absent" },
-            ]);
-      return;
-    }
+    if (!liveMode) return;
     setRecordsLoading(true);
     try {
       const result = await attendanceApi.records(record.id);
@@ -95,15 +75,7 @@ export function AttendancePage() {
       toast({ title: "Correction reason required", description: "Explain what the faculty member needs to correct.", variant: "warning" });
       return;
     }
-    if (!liveMode) {
-      setReviewSessions((previous) => previous.map((item) => item.id === record.id
-        ? { ...item, status: decision, review_note: decision === "returned" ? reviewReason.trim() : null }
-        : item));
-      setReturningSessionId(null);
-      setReviewReason("");
-      toast({ title: "Preview only", description: "The sample attendance status changed locally and was not saved to college records.", variant: "info" });
-      return;
-    }
+    if (!liveMode) return;
     try {
       const updated = await attendanceApi.review(record.id, decision, decision === "returned" ? reviewReason.trim() : undefined);
       setReviewSessions((previous) => previous.map((item) => item.id === record.id ? { ...item, ...updated } : item));
@@ -124,11 +96,6 @@ export function AttendancePage() {
         title={userRole === "Faculty" ? "My Attendance Sessions" : userRole === "HOD" ? "Department Attendance Review" : "Institutional Attendance Oversight"}
         subtitle={userRole === "Faculty" ? "View attendance sessions you recorded, their review status, and any correction notes." : userRole === "HOD" ? "Review department attendance, verify submissions, and return incomplete sessions to faculty." : "Review institution-wide attendance submissions, verification status, and outstanding corrections."}
       />
-      {!liveMode && (
-        <div className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
-          Demo workspace · sample records only. Actions here do not update institutional data.
-        </div>
-      )}
       <div className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="grid gap-1.5 text-xs font-medium text-muted-foreground"><span>Session status</span><select value={sessionStatus} onChange={(event) => setSessionStatus(event.target.value)} className="rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground"><option value="">All statuses</option><option value="draft">Draft</option><option value="submitted">Submitted</option><option value="verified">Verified</option><option value="returned">Returned</option></select></label>
         <label className="grid gap-1.5 text-xs font-medium text-muted-foreground"><span>From date</span><input type="date" value={sessionFrom} max={sessionTo || undefined} onChange={(event) => setSessionFrom(event.target.value)} className="rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground" /></label>

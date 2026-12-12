@@ -3,7 +3,6 @@ import { Users, Award, CheckCircle2, PlusCircle, Search, Sparkles } from "lucide
 import { Breadcrumb } from "../components/Breadcrumb";
 import { Card, CardHeader, CardTitle, CardContent } from "../components/Card";
 import { Badge } from "../components/Badge";
-import { clubs as initialClubs } from "../data/portalData";
 import { usePortal } from "../context/PortalContext";
 
 export function ClubsPage() {
@@ -12,13 +11,7 @@ export function ClubsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
 
-  const filteredClubs = (liveSession ? [] : initialClubs).filter((c) => {
-    const matchCategory = categoryFilter === "All" || c.category === categoryFilter;
-    const matchSearch =
-      c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchCategory && matchSearch;
-  });
+  const filteredClubs = [];
 
   const handleClubToggle = (club) => {
     if (liveSession) {
@@ -56,11 +49,7 @@ export function ClubsPage() {
             <span>Charter New Club</span>
           </button>
         }
-      />
-
-      <div className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-foreground" role="status"><strong>Preview data only.</strong> Club listings and membership counts are sample content. Live membership and club charter submissions are not connected.</div>
-
-      {liveSession ? <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">The institutional club directory and membership service are not connected. Sample clubs are hidden in live sessions.</p> : <>
+      />{liveSession ? <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">The institutional club directory and membership service are not connected. No institutional club records are currently available.</p> : <>
       {/* Filter and Search Bar */}
       <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">

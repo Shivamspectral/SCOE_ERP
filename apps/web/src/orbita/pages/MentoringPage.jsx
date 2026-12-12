@@ -4,23 +4,9 @@ import { Breadcrumb } from "../components/Breadcrumb";
 import { usePortal } from "../context/PortalContext";
 import { facultyApi, isBackendConfigured, mentoringApi, studentsApi } from "../lib/api";
 
-const DEMO_ASSIGNMENTS = [{
-  id: "demo-mentoring-1", student_id: "demo-student-1", faculty_user_id: "demo-faculty-1",
-  academic_year: "2026-27", status: "active", student: { full_name: "Demo Mentee", roll_number: "DEMO-001", registration_number: "PREVIEW" },
-  faculty: { name: "Demo Faculty" }, notes: "Sample preview record only",
-}];
-const DEMO_MEETINGS = [{
-  id: "demo-meeting-1", meeting_at: "2026-10-20T10:30:00Z", category: "academic",
-  notes: "Demo counselling note — no real student information.", action_plan: "Review the next assessment plan.",
-  follow_up_on: "2026-11-05", status: "open",
-}];
-const listOf = (value) => Array.isArray(value) ? value : Array.isArray(value?.data) ? value.data : Array.isArray(value?.items) ? value.items : [];
-const relationOne = (value) => Array.isArray(value) ? value[0] || {} : value || {};
-const CATEGORIES = ["academic", "attendance", "career", "wellbeing", "discipline", "other"];
-
 export function MentoringPage() {
-  const { toast, isAuthenticated, session, isDemoPreview, userRole, departments, activeProfile } = usePortal();
-  const liveMode = Boolean(isBackendConfigured && isAuthenticated && session?.access_token && !isDemoPreview);
+  const { toast, isAuthenticated, session, userRole, departments, activeProfile } = usePortal();
+  const liveMode = Boolean(isBackendConfigured && isAuthenticated && session?.access_token);
   const canAssign = ["Principal", "Vice-Principal", "HOD", "Coordinator", "Administrator", "Super Admin"].includes(userRole);
   const [assignments, setAssignments] = useState([]);
   const [students, setStudents] = useState([]);
@@ -39,11 +25,11 @@ export function MentoringPage() {
 
   const load = useCallback(async () => {
     if (!liveMode) {
-      setAssignments(DEMO_ASSIGNMENTS);
+      setAssignments([]);
       setStudents([]);
       setFaculty([]);
-      setMeetings(selectedAssignmentId ? DEMO_MEETINGS : []);
-      setSelectedAssignmentId((current) => current || DEMO_ASSIGNMENTS[0].id);
+      setMeetings([]);
+      setSelectedAssignmentId("");
       setError("");
       return;
     }
@@ -84,7 +70,7 @@ export function MentoringPage() {
 
   const loadMeetings = useCallback(async (assignmentId) => {
     if (!assignmentId) { setMeetings([]); return; }
-    if (!liveMode) { setMeetings(DEMO_MEETINGS); return; }
+    if (!liveMode) { setMeetings([]); return; }
     setMeetingsLoading(true);
     try {
       setMeetings(listOf(await mentoringApi.meetings(assignmentId)));
@@ -98,7 +84,7 @@ export function MentoringPage() {
 
   const createAssignment = async (event) => {
     event.preventDefault();
-    if (!liveMode) return toast({ title: "Demo preview only", description: "Sample mentor assignments are read-only.", variant: "info" });
+    if (!liveMode) return;
     if (!assignmentForm.studentId || !assignmentForm.facultyUserId || !assignmentForm.academicYear.trim()) return toast({ title: "Missing assignment details", description: "Choose a student, faculty mentor and academic year.", variant: "warning" });
     setSaving(true);
     try {
@@ -115,7 +101,7 @@ export function MentoringPage() {
   const createMeeting = async (event) => {
     event.preventDefault();
     if (!selectedAssignment) return;
-    if (!liveMode) return toast({ title: "Demo preview only", description: "Counselling notes cannot be saved in preview mode.", variant: "info" });
+    if (!liveMode) return;
     if (!meetingForm.notes.trim()) return toast({ title: "Meeting notes required", description: "Record a concise summary of the discussion.", variant: "warning" });
     setSaving(true);
     try {
@@ -147,7 +133,6 @@ export function MentoringPage() {
   const eligibleFaculty = selectedStudentForAssignment ? faculty.filter((person) => (person.roleAssignmentDepartmentId || person.department_id) === selectedStudentForAssignment.department_id) : faculty;
   return <div className="space-y-6 animate-fade-in-up">
     <Breadcrumb title="Mentor–Mentee Programme" subtitle="Confidential student support, counselling notes, action plans and follow-up tracking" />
-    {!liveMode && <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm"><strong>Demo preview — fictional data only.</strong> No real student records or counselling notes are shown or saved.</div>}
     {error && <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><AlertCircle className="mt-0.5 size-4" /><span>{error}</span><button className="ml-auto underline" onClick={() => void load()}>Retry</button></div>}
     <div className="grid gap-3 sm:grid-cols-3">{[["Active assignments",assignments.length],["Counselling records",meetings.length],["Open follow-ups",meetings.filter((m) => m.status === "open").length]].map(([label,value])=><div key={label} className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-bold">{value}</p></div>)}</div>
 

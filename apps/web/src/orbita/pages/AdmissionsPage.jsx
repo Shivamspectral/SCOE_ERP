@@ -4,13 +4,6 @@ import { Breadcrumb } from "../components/Breadcrumb";
 import { usePortal } from "../context/PortalContext";
 import { isBackendConfigured, operationsApi } from "../lib/api";
 
-const DEMO_CAMPAIGNS = [
-  { id: "demo-campaign-1", campaign_code: "FY-2026", name: "First Year Engineering Admissions 2026-27", academic_year: "2026-27", starts_on: "2026-05-01", ends_on: "2026-11-30", status: "open" },
-];
-const DEMO_APPLICATIONS = [
-  { id: "demo-app-1", application_number: "APP-DEMO-001", applicant_name: "Demo Applicant One", email: "applicant@example.invalid", phone: "0000000000", campaign_id: "demo-campaign-1", programme_id: "", qualifying_percentage: 87.4, status: "under_review", decision_note: "Sample record only" },
-  { id: "demo-app-2", application_number: "APP-DEMO-002", applicant_name: "Demo Applicant Two", email: "applicant2@example.invalid", phone: "0000000000", campaign_id: "demo-campaign-1", programme_id: "", qualifying_percentage: 78.2, status: "submitted", decision_note: "Sample record only" },
-];
 const emptyCampaign = { campaign_code: "", name: "", academic_year: "2026-27", starts_on: "", ends_on: "", notes: "" };
 const emptyApplication = { application_number: "", applicant_name: "", email: "", phone: "", campaign_id: "", programme_id: "", qualifying_exam: "", qualifying_board: "", passing_year: "", qualifying_percentage: "", entrance_exam: "", entrance_score: "" };
 const listOf = (v) => Array.isArray(v) ? v : Array.isArray(v?.items) ? v.items : Array.isArray(v?.data) ? v.data : [];
@@ -26,8 +19,8 @@ const NEXT_STATES = {
 };
 
 export function AdmissionsPage({ route = "/admission-applications" }) {
-  const { toast, isAuthenticated, session, isDemoPreview, userRole } = usePortal();
-  const liveMode = Boolean(isBackendConfigured && isAuthenticated && session?.access_token && !isDemoPreview);
+  const { toast, isAuthenticated, session, userRole } = usePortal();
+  const liveMode = Boolean(isBackendConfigured && isAuthenticated && session?.access_token);
   const canCreate = ["Principal", "Vice-Principal", "Super Admin", "Administrator", "Coordinator", "Admissions Officer", "Staff"].includes(userRole);
   const canReview = ["Principal", "Vice-Principal", "HOD", "Staff", "Super Admin", "Administrator", "Coordinator", "Admissions Officer"].includes(userRole);
   const [campaigns, setCampaigns] = useState([]);
@@ -47,8 +40,9 @@ export function AdmissionsPage({ route = "/admission-applications" }) {
 
   const load = useCallback(async () => {
     if (!liveMode) {
-      setCampaigns(DEMO_CAMPAIGNS);
-      setApplications(DEMO_APPLICATIONS);
+      setCampaigns([]);
+      setApplications([]);
+      setProgrammes([]);
       setProgrammes([]);
       setError("");
       return;
@@ -85,7 +79,7 @@ export function AdmissionsPage({ route = "/admission-applications" }) {
 
   const createCampaign = async (event) => {
     event.preventDefault();
-    if (!liveMode) return toast({ title: "Demo preview only", description: "Sample admissions campaigns are read-only.", variant: "info" });
+    if (!liveMode) return;
     if (!campaignForm.campaign_code.trim() || !campaignForm.name.trim() || !campaignForm.starts_on || !campaignForm.ends_on) return toast({ title: "Missing details", description: "Enter a campaign code, name and date range.", variant: "warning" });
     if (campaignForm.ends_on < campaignForm.starts_on) return toast({ title: "Invalid date range", description: "The campaign end date must be on or after its start date.", variant: "warning" });
     setSaving(true);
@@ -101,7 +95,7 @@ export function AdmissionsPage({ route = "/admission-applications" }) {
 
   const createApplication = async (event) => {
     event.preventDefault();
-    if (!liveMode) return toast({ title: "Demo preview only", description: "Sample applications cannot be submitted to the institution.", variant: "info" });
+    if (!liveMode) return;
     if (!applicationForm.application_number.trim() || !applicationForm.applicant_name.trim() || !applicationForm.campaign_id || !applicationForm.programme_id) return toast({ title: "Missing details", description: "Application number, applicant name, campaign and programme are required.", variant: "warning" });
     setSaving(true);
     try {
@@ -116,7 +110,7 @@ export function AdmissionsPage({ route = "/admission-applications" }) {
   };
 
   const changeStatus = async (app, nextStatus) => {
-    if (!liveMode) return toast({ title: "Demo preview only", description: "Workflow actions are disabled in preview mode.", variant: "info" });
+    if (!liveMode) return;
     setSaving(true);
     try {
       const decision_note = decisionNotes[app.id] ?? app.decision_note ?? "";
@@ -128,7 +122,7 @@ export function AdmissionsPage({ route = "/admission-applications" }) {
   };
 
   const changeCampaignStatus = async (campaign, nextStatus) => {
-    if (!liveMode) return toast({ title: "Demo preview only", description: "Campaign workflow actions are disabled in preview mode.", variant: "info" });
+    if (!liveMode) return;
     try {
       const updated = await operationsApi.update("admissionCampaigns", campaign.id, { status: nextStatus });
       setCampaigns((prev) => prev.map((row) => row.id === campaign.id ? { ...row, ...updated } : row));
@@ -145,7 +139,6 @@ export function AdmissionsPage({ route = "/admission-applications" }) {
 
   return <div className="space-y-6 animate-fade-in-up">
     <Breadcrumb title="Admissions Office" subtitle="Campaign planning, applicant intake, document review and admission decisions" />
-    {!liveMode && <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm"><strong>Demo preview — sample applicants only.</strong> These records are fictional and are not applications submitted to the college.</div>}
     {error && <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><AlertCircle className="mt-0.5 size-4" /><span>{error}</span><button className="ml-auto underline" onClick={() => void load()}>Retry</button></div>}
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[["Applications",counts.total],["In pipeline",counts.review],["Offers / accepted",counts.offered],["Rejected",counts.rejected]].map(([name,value])=><div key={name} className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{name}</p><p className="mt-2 text-2xl font-bold">{value}</p></div>)}</div>
 

@@ -3,26 +3,17 @@ import { Briefcase, Building, MapPin, Calendar, CheckCircle2, Award, Download } 
 import { Breadcrumb } from "../components/Breadcrumb";
 import { Card, CardHeader, CardTitle, CardContent } from "../components/Card";
 import { Badge } from "../components/Badge";
-import { companies, placementStats, student } from "../data/portalData";
 import { usePortal } from "../context/PortalContext";
 
 export function PlacementsPage() {
-  const { appliedCompanies, applyCompany, toast, backendConfigured, isAuthenticated, session } = usePortal();
+  const { toast, backendConfigured, isAuthenticated, session } = usePortal();
   const liveSession = Boolean(backendConfigured && isAuthenticated && session?.access_token);
 
-  const displayedCompanies = liveSession ? [] : companies;
+  const displayedCompanies = [];
+  const appliedCompanies = new Set();
 
-  const handleApply = (comp) => {
-    if (liveSession) {
-      toast({ title: "Application unavailable", description: "Placement drives and applications are not connected to the institutional backend. No application was submitted.", variant: "info" });
-      return;
-    }
-    applyCompany(comp.id);
-    toast({
-      title: `Application Submitted: ${comp.name}`,
-      description: `Your profile (CGPA ${student.cgpa}) has been submitted for ${comp.role}. Online test link will arrive via email.`,
-      variant: "success",
-    });
+  const handleApply = () => {
+    toast({ title: "Placement service unavailable", description: "The institutional placement service is not connected yet.", variant: "info" });
   };
 
   return (
@@ -30,38 +21,34 @@ export function PlacementsPage() {
       <Breadcrumb
         title="Training & Placement Cell (T&P)"
         subtitle="Campus recruitment drives, internships, corporate recruitment guidelines and salary packages"
-      />
-
-      <div className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-foreground" role="status"><strong>Preview data only.</strong> Placement statistics, company drives, eligibility and packages are sample values, not verified institutional placement records. Applying is disabled until the placement service is connected.</div>
-
-      {/* Stats Summary */}
+      />{/* Stats Summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card className="border-l-4 border-l-success">
           <CardContent className="p-4">
             <span className="text-xs text-muted-foreground">Highest Package</span>
-            <p className="font-display text-2xl font-bold text-success mt-1">{liveSession ? "—" : placementStats.highestPackage}</p>
-            <span className="text-[10px] text-muted-foreground mt-1 block">{liveSession ? "Institutional data unavailable" : "Amazon AWS India"}</span>
+            <p className="font-display text-2xl font-bold text-success mt-1">—</p>
+            <span className="text-[10px] text-muted-foreground mt-1 block">Institutional data unavailable</span>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-primary">
           <CardContent className="p-4">
             <span className="text-xs text-muted-foreground">Average Package</span>
-            <p className="font-display text-2xl font-bold text-foreground mt-1">{liveSession ? "—" : placementStats.averagePackage}</p>
-            <span className="text-[10px] text-muted-foreground mt-1 block">{liveSession ? "Institutional data unavailable" : "Across Tech Streams"}</span>
+            <p className="font-display text-2xl font-bold text-foreground mt-1">—</p>
+            <span className="text-[10px] text-muted-foreground mt-1 block">Institutional data unavailable</span>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
             <span className="text-xs text-muted-foreground">Students Placed</span>
-            <p className="font-display text-2xl font-bold text-foreground mt-1">{liveSession ? "—" : placementStats.placedStudents}</p>
-            <span className="text-[10px] text-success font-medium mt-1 block">{liveSession ? "No verified rate available" : "65% Batch Placed"}</span>
+            <p className="font-display text-2xl font-bold text-foreground mt-1">—</p>
+            <span className="text-[10px] text-success font-medium mt-1 block">No verified rate available</span>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
             <span className="text-xs text-muted-foreground">Recruiting Partners</span>
-            <p className="font-display text-2xl font-bold text-foreground mt-1">{liveSession ? "—" : `${placementStats.companies}+`}</p>
-            <span className="text-[10px] text-muted-foreground mt-1 block">{liveSession ? "Institutional data unavailable" : "MNCs & Unicorn Startups"}</span>
+            <p className="font-display text-2xl font-bold text-foreground mt-1">—</p>
+            <span className="text-[10px] text-muted-foreground mt-1 block">Institutional data unavailable</span>
           </CardContent>
         </Card>
       </div>
@@ -112,7 +99,7 @@ export function PlacementsPage() {
 
                   <div className="border-t border-border pt-3 flex items-center justify-between">
                     <span className="text-[11px] text-success font-medium flex items-center gap-1">
-                      <CheckCircle2 className="size-3.5" /> Eligible (CGPA: {student.cgpa})
+                      <CheckCircle2 className="size-3.5" /> Eligibility data unavailable
                     </span>
 
                     <button
@@ -134,7 +121,7 @@ export function PlacementsPage() {
             );
           })}
         </div>
-        {liveSession && <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">No institutional placement records are available. Sample drives and statistics are hidden in live sessions until the placement service is connected.</p>}
+        {<p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">No institutional placement records are currently available.</p>}
       </div>
     </div>
   );

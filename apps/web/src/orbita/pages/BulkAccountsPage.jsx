@@ -64,7 +64,7 @@ function downloadTemplate() {
 }
 
 export function BulkAccountsPage() {
-  const { session, userRole, isDemoPreview } = usePortal();
+  const { session, userRole } = usePortal();
   const [rows, setRows] = useState([]);
   const [fileName, setFileName] = useState("");
   const [results, setResults] = useState([]);
@@ -96,7 +96,7 @@ export function BulkAccountsPage() {
   };
 
   const runImport = async () => {
-    if (!session?.access_token || isDemoPreview) {
+    if (!session?.access_token) {
       setError("Sign in to the live ERP with an active Principal or Administrator account first.");
       return;
     }

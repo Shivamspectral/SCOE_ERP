@@ -4,14 +4,6 @@ import { Breadcrumb } from "../components/Breadcrumb";
 import { operationsApi, academicApi, isBackendConfigured } from "../lib/api";
 import { usePortal } from "../context/PortalContext";
 
-const DEMO_SESSIONS = [
-  { id: "demo-exam-1", exam_code: "INSEM-2026-ODD", name: "Odd Semester In-Semester Assessment", exam_type: "in_semester", academic_year: "2026-27", starts_on: "2026-11-16", ends_on: "2026-11-21", status: "scheduled", instructions: "Demo schedule only" },
-  { id: "demo-exam-2", exam_code: "ENDSEM-2026-ODD", name: "Odd Semester End-Semester Examination", exam_type: "end_semester", academic_year: "2026-27", starts_on: "2026-12-01", ends_on: "2026-12-18", status: "draft", instructions: "Demo schedule only" },
-];
-const DEMO_TIMETABLE = [
-  { id: "demo-slot-1", session_id: "demo-exam-1", subject_id: "demo-subject-1", subject_name: "Data Structures", exam_date: "2026-11-16", starts_at: "2026-11-16T10:30", ends_at: "2026-11-16T11:30", venue: "Hall A-102", max_marks: 30, passing_marks: 12, status: "scheduled" },
-  { id: "demo-slot-2", session_id: "demo-exam-1", subject_id: "demo-subject-2", subject_name: "Database Management Systems", exam_date: "2026-11-18", starts_at: "2026-11-18T10:30", ends_at: "2026-11-18T11:30", venue: "Hall A-104", max_marks: 30, passing_marks: 12, status: "scheduled" },
-];
 const blankSession = { exam_code: "", name: "", exam_type: "in_semester", academic_year: "2026-27", starts_on: "", ends_on: "", instructions: "" };
 const blankSlot = { session_id: "", subject_id: "", exam_date: "", starts_at: "", ends_at: "", venue: "", invigilator_id: "", max_marks: "100", passing_marks: "40", instructions: "" };
 const dateLabel = (value) => value ? new Date(value + (String(value).length === 10 ? "T12:00:00" : "")).toLocaleDateString() : "—";
@@ -19,8 +11,8 @@ const statusStyle = (status) => status === "published" || status === "completed"
 const unwrapList = (value) => Array.isArray(value) ? value : Array.isArray(value?.items) ? value.items : Array.isArray(value?.data) ? value.data : [];
 
 export function ExaminationsPage() {
-  const { toast, isAuthenticated, session, isDemoPreview, userRole } = usePortal();
-  const liveMode = Boolean(isBackendConfigured && isAuthenticated && session?.access_token && !isDemoPreview);
+  const { toast, isAuthenticated, session, userRole } = usePortal();
+  const liveMode = Boolean(isBackendConfigured && isAuthenticated && session?.access_token);
   const canManage = ["Principal", "Vice-Principal", "HOD", "Coordinator", "Administrator", "Exam Cell"].includes(userRole);
   const canPublish = ["Principal", "Vice-Principal", "HOD", "Coordinator", "Administrator", "Exam Cell"].includes(userRole);
   const [sessions, setSessions] = useState([]);
@@ -38,8 +30,8 @@ export function ExaminationsPage() {
 
   const load = useCallback(async () => {
     if (!liveMode) {
-      setSessions(DEMO_SESSIONS);
-      setSlots(DEMO_TIMETABLE);
+      setSessions([]);
+      setSlots([]);
       setSubjects([]);
       setError("");
       return;
@@ -81,7 +73,7 @@ export function ExaminationsPage() {
 
   const createSession = async (event) => {
     event.preventDefault();
-    if (!liveMode) return toast({ title: "Demo preview only", description: "Sample examination sessions are read-only.", variant: "info" });
+    if (!liveMode) return;
     if (!sessionForm.exam_code.trim() || !sessionForm.name.trim() || !sessionForm.starts_on || !sessionForm.ends_on) {
       return toast({ title: "Missing details", description: "Enter an exam code, name, start date and end date.", variant: "warning" });
     }
@@ -101,7 +93,7 @@ export function ExaminationsPage() {
 
   const createSlot = async (event) => {
     event.preventDefault();
-    if (!liveMode) return toast({ title: "Demo preview only", description: "Sample timetable slots are read-only.", variant: "info" });
+    if (!liveMode) return;
     if (!slotForm.session_id || !slotForm.subject_id || !slotForm.exam_date || !slotForm.starts_at || !slotForm.ends_at || !slotForm.venue.trim()) {
       return toast({ title: "Missing details", description: "Select a session and subject, date, time range and venue.", variant: "warning" });
     }
@@ -121,7 +113,7 @@ export function ExaminationsPage() {
   };
 
   const transition = async (row, module, nextStatus, collection, setter) => {
-    if (!liveMode) return toast({ title: "Demo preview only", description: "Workflow changes are disabled in preview mode.", variant: "info" });
+    if (!liveMode) return;
     try {
       const updated = await operationsApi.update(module, row.id, { status: nextStatus });
       setter((current) => current.map((item) => item.id === row.id ? { ...item, ...updated } : item));
@@ -141,7 +133,6 @@ export function ExaminationsPage() {
   return (
     <div className="space-y-6 animate-fade-in-up">
       <Breadcrumb title={userRole === "HOD" ? "Exam and Results" : "Examination Cell"} subtitle="Academic examination calendar, subject timetable, venue allocation and publishing workflow" />
-      {!liveMode && <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground"><strong>Demo preview — sample records only.</strong> No official dates, room allocations or examination results are represented. Connect an authenticated staff session to manage institutional records.</div>}
       {error && <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><AlertCircle className="mt-0.5 size-4 shrink-0" /><span>{error}</span><button className="ml-auto underline" onClick={() => void load()}>Retry</button></div>}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -194,7 +185,7 @@ export function ExaminationsPage() {
           <div className="flex gap-2 sm:col-span-2 lg:col-span-3"><button disabled={saving || (liveMode && subjects.length === 0)} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"><Save className="size-4" />Save timetable slot</button><button type="button" onClick={() => setShowSlotForm(false)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancel</button></div>
         </form>}
         <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search subject, exam or venue…" className="h-10 flex-1 rounded-lg border border-input bg-background px-3 text-sm" /><select value={activeSession} onChange={(e) => setActiveSession(e.target.value)} className="h-10 rounded-lg border border-input bg-background px-3 text-sm"><option value="all">All sessions</option>{sessions.map((item) => <option key={item.id} value={item.id}>{item.exam_code}</option>)}</select></div>
-        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground"><tr><th className="px-4 py-3">Exam / subject</th><th className="px-4 py-3">Date & time</th><th className="px-4 py-3">Venue</th><th className="px-4 py-3">Marks</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Workflow</th></tr></thead><tbody className="divide-y divide-border">{filteredSlots.length === 0 ? <tr><td colSpan={6} className="px-4 py-8 text-center text-sm text-muted-foreground">No timetable slots match the selected filters.</td></tr> : filteredSlots.map((slot) => { const parent = sessions.find((item) => item.id === slot.session_id); const subject = subjects.find((item) => item.id === slot.subject_id); return <tr key={slot.id} className="hover:bg-muted/20"><td className="px-4 py-3"><p className="font-semibold">{subject?.name || subject?.title || subject?.subject_name || slot.subject_name || "Subject"}</p><p className="text-xs text-muted-foreground">{parent?.exam_code || "Demo session"} · {parent?.name || ""}</p></td><td className="px-4 py-3"><p>{dateLabel(slot.exam_date)}</p><p className="text-xs text-muted-foreground">{slot.starts_at ? new Date(slot.starts_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"} – {slot.ends_at ? new Date(slot.ends_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</p></td><td className="px-4 py-3">{slot.venue || "—"}{slot.invigilator_id && <p className="text-xs text-muted-foreground">Invigilator assigned</p>}</td><td className="px-4 py-3">{slot.max_marks} max / {slot.passing_marks} pass</td><td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${statusStyle(slot.status)}`}>{slot.status?.replaceAll("_"," ")}</span></td><td className="px-4 py-3">{canPublish && slot.status === "draft" && <button onClick={() => void transition(slot,"examinationTimetable","scheduled",slots,setSlots)} className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold">Schedule</button>}{canPublish && slot.status === "scheduled" && <button onClick={() => void transition(slot,"examinationTimetable","published",slots,setSlots)} className="rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground">Publish</button>}{canPublish && slot.status === "published" && <button onClick={() => void transition(slot,"examinationTimetable","completed",slots,setSlots)} className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold">Complete</button>}{canPublish && ["draft","scheduled","published"].includes(slot.status) && <button onClick={() => void transition(slot,"examinationTimetable","cancelled",slots,setSlots)} className="ml-1 rounded-lg border border-destructive/30 px-2.5 py-1.5 text-xs font-semibold text-destructive">Cancel</button>}</td></tr>; })}</tbody></table></div>
+        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground"><tr><th className="px-4 py-3">Exam / subject</th><th className="px-4 py-3">Date & time</th><th className="px-4 py-3">Venue</th><th className="px-4 py-3">Marks</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Workflow</th></tr></thead><tbody className="divide-y divide-border">{filteredSlots.length === 0 ? <tr><td colSpan={6} className="px-4 py-8 text-center text-sm text-muted-foreground">No timetable slots match the selected filters.</td></tr> : filteredSlots.map((slot) => { const parent = sessions.find((item) => item.id === slot.session_id); const subject = subjects.find((item) => item.id === slot.subject_id); return <tr key={slot.id} className="hover:bg-muted/20"><td className="px-4 py-3"><p className="font-semibold">{subject?.name || subject?.title || subject?.subject_name || slot.subject_name || "Subject"}</p><p className="text-xs text-muted-foreground">{parent?.exam_code || "—"} · {parent?.name || ""}</p></td><td className="px-4 py-3"><p>{dateLabel(slot.exam_date)}</p><p className="text-xs text-muted-foreground">{slot.starts_at ? new Date(slot.starts_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"} – {slot.ends_at ? new Date(slot.ends_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</p></td><td className="px-4 py-3">{slot.venue || "—"}{slot.invigilator_id && <p className="text-xs text-muted-foreground">Invigilator assigned</p>}</td><td className="px-4 py-3">{slot.max_marks} max / {slot.passing_marks} pass</td><td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${statusStyle(slot.status)}`}>{slot.status?.replaceAll("_"," ")}</span></td><td className="px-4 py-3">{canPublish && slot.status === "draft" && <button onClick={() => void transition(slot,"examinationTimetable","scheduled",slots,setSlots)} className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold">Schedule</button>}{canPublish && slot.status === "scheduled" && <button onClick={() => void transition(slot,"examinationTimetable","published",slots,setSlots)} className="rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground">Publish</button>}{canPublish && slot.status === "published" && <button onClick={() => void transition(slot,"examinationTimetable","completed",slots,setSlots)} className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold">Complete</button>}{canPublish && ["draft","scheduled","published"].includes(slot.status) && <button onClick={() => void transition(slot,"examinationTimetable","cancelled",slots,setSlots)} className="ml-1 rounded-lg border border-destructive/30 px-2.5 py-1.5 text-xs font-semibold text-destructive">Cancel</button>}</td></tr>; })}</tbody></table></div>
       </section>
       <p className="text-xs text-muted-foreground">Publishing is restricted by staff role and database policy. This workspace does not generate official hall tickets or claim to sync results to SPPU.</p>
     </div>

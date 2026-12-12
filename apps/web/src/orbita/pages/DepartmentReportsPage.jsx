@@ -36,8 +36,8 @@ function displayValue(value, type) {
 }
 
 export function DepartmentReportsPage() {
-  const { userRole, backendConfigured, isAuthenticated, session, isDemoPreview } = usePortal();
-  const liveMode = Boolean(backendConfigured && isAuthenticated && session?.access_token && !isDemoPreview);
+  const { userRole, backendConfigured, isAuthenticated, session } = usePortal();
+  const liveMode = Boolean(backendConfigured && isAuthenticated && session?.access_token);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [report, setReport] = useState(null);
@@ -118,7 +118,7 @@ export function DepartmentReportsPage() {
         </div>
       </div>
 
-      {!liveMode && <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground">Connect an authenticated live HOD session to generate this report. Sample figures are not shown as institutional data.</div>}
+      {!liveMode && <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground">Connect an authenticated live HOD session to generate this report. Only verified institutional records are included.</div>}
       {loading && <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">Generating department report from live records…</div>}
       {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{error}</div>}
 

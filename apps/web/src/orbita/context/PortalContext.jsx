@@ -3,7 +3,6 @@ import { supabase, supabaseResetPassword } from "../lib/supabase";
 import { usersApi, facultyApi, isBackendConfigured, safeGet, api } from "../lib/api";
 import { roleLabel, roleEnum, ROLES } from "../lib/roles";
 import {
-  student as initialStudent,
   college,
   notifications as initialNotifications,
   feedbackTickets as initialFeedbackTickets,
@@ -36,86 +35,24 @@ const hasApprovedStaffAccess = (identity) => Boolean(identity?.profile?.status =
  * (avatar initials, designation wording) when a profile field is absent, and
  * they drive the seed dataset when the portal runs without a backend.
  */
-export const ROLE_PROFILE_DEFAULTS = {
-  Student: {
-    id: "SCOE2023CE042",
-    name: "Rahul Patil",
-    role: "Student",
-    designation: "Technical Secretary · Student Council",
-    dept: "Computer Engineering",
-    year: "TE",
-    branch: "Computer Engineering",
+export const ROLE_PROFILE_DEFAULTS = Object.fromEntries(
+  ["Faculty", "HOD", "Principal", "Vice-Principal", "Super Admin", "Staff", "Pending"].map((role) => [role, {
+    id: "",
+    name: "Staff member",
+    role,
+    designation: role,
+    dept: "Unassigned",
+    year: "",
+    branch: "Unassigned",
     email: "",
-    avatar: "RP",
-  },
-  Faculty: {
-    id: "SCOEFAC-CE08",
-    name: "Prof. R. Kale",
-    role: "Faculty",
-    designation: "Assistant Professor & Class Coordinator",
-    dept: "Computer Engineering",
-    year: "Faculty",
-    branch: "Computer Engineering",
-    email: "",
-    avatar: "RK",
-  },
-  HOD: {
-    id: "SCOE-HOD-CE",
-    name: "Dr. S. Pawar",
-    role: "HOD",
-    designation: "Professor & Head of Department",
-    dept: "Computer Engineering",
-    year: "Department Head",
-    branch: "Computer Engineering",
-    email: "",
-    avatar: "SP",
-  },
-  "Vice-Principal": {
-    id: "SCOE-VP-01",
-    name: "Dr. A. Sharma",
-    role: "Vice-Principal",
-    designation: "Vice-Principal (Academic Affairs)",
-    dept: "Institutional Administration",
-    year: "Executive Officer",
-    branch: "All Departments",
-    email: "",
-    avatar: "AS",
-  },
-  Principal: {
-    id: "SCOE-PRIN-01",
-    name: "Dr. V. Patil",
-    role: "Principal",
-    designation: "Principal & Institutional Head",
-    dept: "Executive Office",
-    year: "Head of Institution",
-    branch: "Siddhant Group of Institutions",
-    email: "",
-    avatar: "VP",
-  },
-  Staff: {
-    id: "SCOE-STAFF-01", name: "Pooja Nair", role: "Staff", designation: "Administrative Staff", dept: "Administration Office", year: "Staff", branch: "Administration", email: "", avatar: "PN",
-  },
-  Pending: {
-    id: "SCOE-PENDING-01", name: "Arjun Mehta", role: "Pending", designation: "Awaiting institutional approval", dept: "Unassigned", year: "Pending", branch: "Unassigned", email: "", avatar: "AM",
-  },
-  "Super Admin": {
-    id: "SCOE-ADMIN-ROOT",
-    name: "ASTRA SysAdmin",
-    role: "Super Admin",
-    designation: "Chief Portal Administrator & Security Officer",
-    dept: "IT & Systems Cell",
-    year: "Root Admin",
-    branch: "System Architecture",
-    email: "",
-    avatar: "SA",
-  },
-};
+    avatar: "",
+  }])
+);
 
 export function PortalProvider({ children }) {
   // Auth state. Nothing is trusted until Supabase Auth returns a session AND the
   // backend resolves the caller's role + institutional scope (README §9, §25).
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isDemoPreview, setIsDemoPreview] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [session, setSession] = useState(null);
   const [userRole, setUserRole] = useState("Faculty");
@@ -220,7 +157,6 @@ export function PortalProvider({ children }) {
             await supabase.auth.signOut();
             setSession(null);
             setIsAuthenticated(false);
-            setIsDemoPreview(false);
             setUserRole("Pending");
             setCurrentRoute("/login");
             window.history.replaceState(null, "", "/login");
@@ -260,7 +196,6 @@ export function PortalProvider({ children }) {
     // This repository uses a small REST-based Supabase client, not the official
     // SDK; the sign-in response itself is the session and has no functions.invoke().
     setSession(data);
-    setIsDemoPreview(false);
     setIsAuthenticated(true);
 
     // Initial Principal provisioning is a one-time setup operation, never part of sign-in.
@@ -270,8 +205,7 @@ export function PortalProvider({ children }) {
       await supabase.auth.signOut();
       setSession(null);
       setIsAuthenticated(false);
-      setIsDemoPreview(false);
-      setUserRole("Pending");
+        setUserRole("Pending");
       throw new Error("This account is not approved for staff access. Contact your college administrator.");
     }
     setCurrentRoute("/dashboard");
@@ -299,7 +233,6 @@ export function PortalProvider({ children }) {
     // unapproved account signed in or route it into the staff workspace.
     await supabase.auth.signOut();
     setSession(null);
-    setIsDemoPreview(false);
     setIsAuthenticated(false);
     setUserRole("Pending");
     return { needsEmailConfirmation: false, pendingApproval: true };
@@ -309,26 +242,6 @@ export function PortalProvider({ children }) {
     return supabaseResetPassword(email);
   }, []);
 
-  /**
-   * Demo entry point used only when no backend is configured (pure UI preview).
-   * It grants no server access: every protected API call still fails closed.
-   */
-  const previewSignIn = useCallback((role = "Faculty") => {
-    const demoEnabled = import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_ACCOUNTS === "true";
-    if (!demoEnabled) {
-      throw new Error("Demo previews are disabled by VITE_ENABLE_DEMO_ACCOUNTS=false.");
-    }
-    setUserRole(role);
-    setSession(null);
-    setServerProfile(null);
-    setScope(null);
-    setIsDemoPreview(true);
-    setIsAuthenticated(true);
-    setCurrentRoute("/dashboard");
-    if (window.history && window.history.pushState) {
-      window.history.pushState(null, "", "/dashboard");
-    }
-  }, []);
 
   // Logout: clears the Supabase session and resets local state.
   const logout = useCallback(async () => {
@@ -336,8 +249,7 @@ export function PortalProvider({ children }) {
       await supabase.auth.signOut();
     } finally {
       setSession(null);
-      setIsDemoPreview(false);
-      setServerProfile(null);
+        setServerProfile(null);
       setScope(null);
       setIsAuthenticated(false);
       setUserRole("Faculty");
@@ -346,11 +258,11 @@ export function PortalProvider({ children }) {
       setWorkflowsLoaded(false);
       setNotifications(initialNotifications);
       setNotificationsLoaded(false);
-      setUsersList(initialAdminUsers.filter((user) => !['Student', 'Parent'].includes(user.role)));
+      setUsersList([]);
       setUsersLoaded(false);
       setDepartmentsList(null);
       setInstitutionStudents(null);
-      setStudent({ ...initialStudent, ...ROLE_PROFILE_DEFAULTS.Faculty });
+      setStudent({ ...ROLE_PROFILE_DEFAULTS.Faculty });
       setFacultyClassesList(initialFacultyClasses);
       setAttendanceSheet(initialClassStudents);
       setMarksList(initialClassStudents);
@@ -359,10 +271,10 @@ export function PortalProvider({ children }) {
       setLogs(initialSystemLogs);
       setReportsList(initialReports);
       setFeedbackList(initialFeedbackTickets);
-      setRegisteredEvents(new Set(["ev4"]));
-      setJoinedClubs(new Set(["c1", "c2"]));
-      setAppliedCompanies(new Set(["co1"]));
-      setReservedBooks(new Set(["b5"]));
+      setRegisteredEvents(new Set());
+      setJoinedClubs(new Set());
+      setAppliedCompanies(new Set());
+      setReservedBooks(new Set());
       if (window.history && window.history.pushState) {
         window.history.pushState(null, "", "/login");
       }
@@ -395,14 +307,10 @@ export function PortalProvider({ children }) {
   }, [serverProfile, roleDefaults, userRole]);
 
   // Editable Student profile state
-  const [student, setStudent] = useState({
-    ...initialStudent,
-    ...activeProfile,
-  });
+  const [student, setStudent] = useState({ ...activeProfile });
 
-  // In a real authenticated session, never carry sample academic fields or
-  // demo identity values into the profile. Only values returned by the backend
-  // are shown; missing institutional fields remain blank/unavailable.
+  // Only fields returned by the authenticated backend are shown; missing
+  // institutional fields remain blank or unavailable.
   useEffect(() => {
     if (!isAuthenticated || !serverProfile) return;
 
@@ -528,7 +436,7 @@ export function PortalProvider({ children }) {
       });
       id = created?.id;
     } else {
-      id = `APP-2026-${String(Math.floor(200 + Math.random() * 800))}`;
+      throw new Error("A live authenticated staff session is required to submit a request.");
     }
     const newEntry = {
       id, type: title, applicant: activeProfile.name, role: activeProfile.designation,
@@ -633,26 +541,19 @@ export function PortalProvider({ children }) {
       setUsersList((prev) => [row, ...prev]);
       return row;
     }
-    const created = { ...newUser, id: newUser.id || `DEMO-USER-${Date.now()}`, status: newUser.status || "Active" };
-    setUsersList((prev) => [created, ...prev]);
-    return created;
+    throw new Error("A live authenticated staff session is required to manage accounts.");
   }, [realSession]);
 
   const deleteUser = useCallback(async (id) => {
-    if (realSession) {
-      await usersApi.remove(id);
-    }
+    if (!realSession) throw new Error("A live authenticated staff session is required to manage accounts.");
+    await usersApi.remove(id);
     setUsersList((prev) => prev.filter((user) => user.id !== id));
   }, [realSession]);
 
   const updateUserRole = useCallback(async (id, newRole) => {
     let updated;
-    if (realSession) {
-      updated = await usersApi.update(id, { role: newRole });
-    } else {
-      const current = usersList.find((user) => user.id === id);
-      updated = { ...current, role: newRole };
-    }
+    if (!realSession) throw new Error("A live authenticated staff session is required to manage accounts.");
+    updated = await usersApi.update(id, { role: newRole });
     setUsersList((prev) => prev.map((user) => (user.id === id ? { ...user, ...updated } : user)));
     return updated;
   }, [realSession, usersList]);
@@ -719,26 +620,8 @@ export function PortalProvider({ children }) {
 
   // Feedback / Complaints tickets
   const [feedbackList, setFeedbackList] = useState(initialFeedbackTickets);
-  const addFeedbackTicket = useCallback((ticket) => {
-    const newId = `GRV-2026-${String(Math.floor(100 + Math.random() * 900))}`;
-    const newEntry = {
-      id: newId,
-      title: ticket.title,
-      category: ticket.category,
-      urgency: ticket.urgency || "Medium",
-      date: "Today, 16 Sep 2026",
-      status: "Under Review",
-      description: ticket.description,
-      location: ticket.location || "Campus Facility",
-      assignedTo: "Student Council Welfare Committee",
-      timeline: [
-        { date: "16 Sep 2026, Just now", event: `Grievance registered #${newId}` },
-        { date: "16 Sep 2026, Just now", event: "Auto-routed to Welfare Cell" }
-      ],
-      resolutionNote: "Acknowledged by council desk. Estimated initial response within 24 working hours."
-    };
-    setFeedbackList((prev) => [newEntry, ...prev]);
-    return newEntry;
+  const addFeedbackTicket = useCallback(async () => {
+    throw new Error("The institutional feedback service is not connected yet.");
   }, []);
 
   // Notifications
@@ -790,7 +673,7 @@ export function PortalProvider({ children }) {
     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
   }, [isBackendConfigured, session?.access_token, notifications]);
 
-  const visibleNotifications = realSession ? (notificationsLoaded ? notifications : []) : notifications;
+  const visibleNotifications = realSession && notificationsLoaded ? notifications : [];
   const unreadCount = visibleNotifications.filter((n) => n.unread).length;
 
     // Toasts
@@ -900,16 +783,9 @@ export function PortalProvider({ children }) {
   }, [isBackendConfigured, isAuthenticated, session?.access_token]);
 
 
-  // Seed-data filtering mirrors the server scope when the portal is running
-  // without a backend. With a backend configured, API authorization remains
-  // authoritative and these lists are only UI fallbacks.
-  const scopedDepartments = useMemo(() => {
-    if (realSession) return departmentsList ?? [];
-    if (scopeMeta.level === "college") return departmentsList ?? initialDepartments;
-    const dept = activeProfile.dept?.toLowerCase();
-    if (!dept) return departmentsList ?? initialDepartments;
-    return (departmentsList ?? initialDepartments).filter((item) => item.name?.toLowerCase() === dept);
-  }, [scopeMeta.level, activeProfile.dept, departmentsList, realSession]);
+  // Directory data is sourced only from the authenticated institutional API.
+  const scopedDepartments = departmentsList ?? [];
+
 
   const [usersLoaded, setUsersLoaded] = useState(false);
   useEffect(() => {
@@ -949,50 +825,13 @@ export function PortalProvider({ children }) {
     return () => { cancelled = true; };
   }, [realSession]);
 
-  const scopedFaculty = useMemo(() => {
-    if (realSession) return facultyDirectory;
-    if (scopeMeta.level === "college") return initialFaculty;
-    const dept = activeProfile.dept?.toLowerCase();
-    if (userRole === "Faculty") {
-      return initialFaculty.filter((item) =>
-        item.id === activeProfile.id || item.email === activeProfile.email
-      );
-    }
-    if (!dept) return initialFaculty;
-    return initialFaculty.filter((item) => item.dept?.toLowerCase() === dept);
-  }, [scopeMeta.level, activeProfile.dept, activeProfile.id, activeProfile.email, userRole, realSession, usersList, facultyDirectory]);
+  const scopedFaculty = facultyDirectory ?? [];
+  const scopedStudents = institutionStudents ?? [];
+  const scopedFacultyClasses = facultyClassesList ?? [];
 
-  const scopedStudents = useMemo(() => {
-    if (realSession) {
-      return institutionStudents ?? [];
-    }
-    if (scopeMeta.level === "college") return initialStudents;
-    if (userRole === "Faculty") {
-      return initialClassStudents.map((item) => ({
-        ...item,
-        branch: item.branch || "Computer Engineering",
-      }));
-    }
-    const dept = activeProfile.dept?.toLowerCase();
-    if (!dept) return initialStudents;
-    return initialStudents.filter((item) =>
-      `${item.branch || ""}`.toLowerCase().includes(dept.replace(" engineering", ""))
-    );
-  }, [scopeMeta.level, userRole, activeProfile.dept, realSession, institutionStudents]);
-
-  const scopedFacultyClasses = useMemo(() => {
-    if (scopeMeta.level === "college") return facultyClassesList;
-    if (userRole === "Faculty") return facultyClassesList;
-    const dept = activeProfile.dept?.toLowerCase();
-    if (!dept) return facultyClassesList;
-    return facultyClassesList.filter((item) =>
-      item.branch?.toLowerCase() === dept
-    );
-  }, [facultyClassesList, scopeMeta.level, userRole, activeProfile.dept]);
 
   const value = {
     isAuthenticated,
-    isDemoPreview,
     authLoading,
     session,
     userRole,
@@ -1008,7 +847,6 @@ export function PortalProvider({ children }) {
     requestPasswordReset,
     changePassword,
     changeEmail,
-    previewSignIn,
     refreshIdentity: hydrateIdentity,
     logout,
     currentRoute,
@@ -1034,7 +872,7 @@ export function PortalProvider({ children }) {
     toast,
     dismissToast,
     // Role-based state & actions
-    approvals: realSession ? (workflowsLoaded ? approvals : []) : approvals,
+    approvals: realSession && workflowsLoaded ? approvals : [],
     approveRequest,
     rejectRequest,
     addApprovalRequest,
@@ -1051,7 +889,7 @@ export function PortalProvider({ children }) {
     toggleTask,
     addTask,
     deleteTask,
-    usersList: realSession ? (usersLoaded ? usersList : []) : usersList,
+    usersList: realSession && usersLoaded ? usersList : [],
     addUser,
     deleteUser,
     updateUserRole,

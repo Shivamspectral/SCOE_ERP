@@ -13,7 +13,7 @@ import { supabase } from "./supabase";
 const RAW_BASE = import.meta.env.VITE_API_BASE_URL || "";
 export const API_BASE_URL = RAW_BASE.replace(/\/+$/, "");
 
-/** False in pure UI/demo mode (no backend deployed yet). */
+/** False when the institutional API base URL is not configured. */
 export const isBackendConfigured = Boolean(API_BASE_URL);
 
 export class ApiError extends Error {

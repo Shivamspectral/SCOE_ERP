@@ -18,7 +18,6 @@ import {
 import { Breadcrumb } from "../components/Breadcrumb";
 import { Card, CardHeader, CardTitle, CardContent } from "../components/Card";
 import { Badge } from "../components/Badge";
-import { events as initialEvents } from "../data/portalData";
 import { usePortal } from "../context/PortalContext";
 
 export function EventsPage() {
@@ -30,14 +29,7 @@ export function EventsPage() {
 
   const categories = ["All", "Technical", "Cultural", "Sports", "Workshop", "Academics", "Networking"];
 
-  const filteredEvents = (liveSession ? [] : initialEvents).filter((ev) => {
-    const matchCategory = selectedCategory === "All" || ev.category === selectedCategory;
-    const matchSearch =
-      ev.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      ev.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      ev.venue.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchCategory && matchSearch;
-  });
+  const filteredEvents = [];
 
   const handleRegistrationToggle = (ev) => {
     if (liveSession) {
@@ -65,21 +57,21 @@ export function EventsPage() {
 
   const handleAddToCalendar = (ev) => {
     if (liveSession) {
-      toast({ title: "Calendar export unavailable", description: "These events are sample previews and are not connected to the institutional event calendar.", variant: "info" });
+      toast({ title: "Calendar export unavailable", description: "Institutional event records are not available to export.", variant: "info" });
       return;
     }
     const start = new Date(`${ev.date} ${ev.time}`);
     if (Number.isNaN(start.getTime())) {
-      toast({ title: "Calendar export unavailable", description: "The sample event date/time could not be parsed.", variant: "info" });
+      toast({ title: "Calendar export unavailable", description: "The event date/time could not be parsed.", variant: "info" });
       return;
     }
     const toIcsDate = (date) => date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
     const escapeIcs = (value) => String(value || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
     const end = new Date(start.getTime() + 60 * 60 * 1000);
-    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Astra Campus//Event Preview//EN", "BEGIN:VEVENT", `UID:${ev.id}@astra-campus.local`, `DTSTAMP:${toIcsDate(new Date())}`, `DTSTART:${toIcsDate(start)}`, `DTEND:${toIcsDate(end)}`, `SUMMARY:${escapeIcs(ev.name)}`, `LOCATION:${escapeIcs(ev.venue)}`, `DESCRIPTION:${escapeIcs(ev.description)}`, "END:VEVENT", "END:VCALENDAR"];
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SCOE ERP//Institutional Calendar//EN", "BEGIN:VEVENT", `UID:${ev.id}@scoe-erp.local`, `DTSTAMP:${toIcsDate(new Date())}`, `DTSTART:${toIcsDate(start)}`, `DTEND:${toIcsDate(end)}`, `SUMMARY:${escapeIcs(ev.name)}`, `LOCATION:${escapeIcs(ev.venue)}`, `DESCRIPTION:${escapeIcs(ev.description)}`, "END:VEVENT", "END:VCALENDAR"];
     const url = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" }));
     const link = document.createElement("a"); link.href = url; link.download = `${String(ev.name || "event").replace(/[^a-z0-9-_]+/gi, "-")}.ics`; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
-    toast({ title: "Calendar file exported", description: "An .ics file was downloaded. The event itself is sample preview data.", variant: "info" });
+    toast({ title: "Calendar file exported", description: "An .ics file was downloaded from the institutional event register.", variant: "info" });
   };
 
   return (
@@ -95,11 +87,7 @@ export function EventsPage() {
             </span>
           </div>
         }
-      />
-
-      <div className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-foreground" role="status"><strong>Preview data only.</strong> These event listings and registration counts are sample content, not confirmed college events. Registration and cancellation are unavailable until an institutional events service is connected.</div>
-
-      {/* Filter and Search Bar */}
+      />{/* Filter and Search Bar */}
       <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 shadow-sm md:flex-row md:items-center md:justify-between">
         {/* Category Pills */}
         <div className="scrollbar-thin flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
@@ -133,7 +121,7 @@ export function EventsPage() {
 
       {/* Events Grid */}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {filteredEvents.map((ev) => {
+        {filteredEvents.length === 0 ? <p className="col-span-full rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No institutional events are currently available.</p> : filteredEvents.map((ev) => {
           const isRegistered = registeredEvents.has(ev.id);
           const capacityPercent = Math.round((ev.participants / ev.maxCapacity) * 100);
 

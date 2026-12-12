@@ -6,13 +6,6 @@ import { Badge } from "../components/Badge";
 import { usePortal } from "../context/PortalContext";
 import { documentsApi } from "../lib/api";
 
-const previewDocuments = [
-  { id: "preview-doc-1", title: "Academic Integrity & Examination Policy", category: "policy", status: "active", version: 1, updated_at: "2026-09-18", department: null },
-  { id: "preview-doc-2", title: "Computer Laboratory Operating Procedure", category: "academic", status: "active", version: 2, updated_at: "2026-09-12", department: { name: "Computer Engineering" } },
-  { id: "preview-doc-3", title: "Department Meeting Minutes — September", category: "general", status: "draft", version: 1, updated_at: "2026-09-10", department: { name: "Computer Engineering" } },
-  { id: "preview-doc-4", title: "Institutional Quality Assurance Framework", category: "quality", status: "active", version: 1, updated_at: "2026-08-30", department: null },
-];
-
 const categoryLabels = {
   general: "General", academic: "Academic", policy: "Policy", finance: "Finance",
   student: "Student records", staff: "Staff records", quality: "Quality assurance",
@@ -21,7 +14,7 @@ const categoryLabels = {
 export function DocumentsPage() {
   const { toast, backendConfigured, isAuthenticated, session, departments = [] } = usePortal();
   const liveMode = Boolean(backendConfigured && isAuthenticated && session?.access_token);
-  const [documents, setDocuments] = useState(liveMode ? [] : previewDocuments);
+  const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -47,7 +40,7 @@ export function DocumentsPage() {
 
   useEffect(() => {
     if (!liveMode) {
-      setDocuments(previewDocuments);
+      setDocuments([]);
       setLoading(false);
       return;
     }
@@ -75,23 +68,18 @@ export function DocumentsPage() {
   const createDocument = async (event) => {
     event.preventDefault();
     if (!form.title.trim()) return;
+    if (!liveMode) {
+      toast({ title: "Document service unavailable", description: "A live authenticated staff session is required to register documents.", variant: "error" });
+      return;
+    }
     setSaving(true);
     try {
-      if (liveMode) {
         await documentsApi.create({
           title: form.title.trim(), category: form.category,
           departmentId: form.departmentId || undefined,
         });
         await loadDocuments();
         toast({ title: "Document registered", description: "The document metadata was saved. You can attach a file to this register entry.", variant: "success" });
-      } else {
-        setDocuments((prev) => [{
-          id: `preview-doc-${Date.now()}`, title: form.title.trim(), category: form.category,
-          status: "draft", version: 1, updated_at: new Date().toISOString(),
-          department: departments.find((department) => department.id === form.departmentId) || null,
-        }, ...prev]);
-        toast({ title: "Preview only", description: "This sample document exists only in this browser session and was not saved to college records.", variant: "info" });
-      }
       setForm({ title: "", category: "general", departmentId: "" });
       setCreateOpen(false);
     } catch (error) {
@@ -137,11 +125,7 @@ export function DocumentsPage() {
   };
 
   const archiveDocument = async (doc) => {
-    if (!liveMode) {
-      setDocuments((prev) => prev.map((item) => item.id === doc.id ? { ...item, status: item.status === "archived" ? "draft" : "archived" } : item));
-      toast({ title: "Preview only", description: "The document status changed in sample data only.", variant: "info" });
-      return;
-    }
+    if (!liveMode) return;
     try {
       await documentsApi.update(doc.id, { status: doc.status === "archived" ? "draft" : "archived" });
       await loadDocuments();
@@ -157,7 +141,7 @@ export function DocumentsPage() {
         title="Institutional Document Register"
         subtitle="Manage policies, procedures, department records and quality-assurance evidence. Attach private files up to 10 MB; downloads use short-lived secure links."
         actions={
-          <button onClick={() => setCreateOpen(true)} className="inline-flex items-center gap-2 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90">
+          <button onClick={() => setCreateOpen(true)} disabled={!liveMode} className="inline-flex items-center gap-2 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90">
             <Plus className="size-3.5" /> Register document
           </button>
         }

@@ -29,7 +29,6 @@ import {
   notices,
   noticeCategoryColor,
   events,
-  placementStats,
 } from "../data/portalData";
 
 const emptySummary = {
@@ -149,17 +148,13 @@ export function DashboardPage() {
     return () => { cancelled = true; };
   }, [realSession, session?.access_token]);
 
-  const dashboardNotices = realSession ? liveNotices : notices;
+  const dashboardNotices = realSession ? liveNotices : [];
 
-  const pendingApprovalsCount = realSession ? (summary.pendingApprovals ?? "—") : (summary.pendingApprovals || approvals.filter((a) => a.status === "Pending").length);
-  const pendingTasksCount = realSession ? (summary.pendingTasks ?? "—") : (summary.pendingTasks || tasks.filter((t) => !t.completed).length);
-  const activeNoticesCount = realSession ? (summary.notices ?? "—") : (summary.notices || notices.length);
-  const fallbackAverageCgpa = !realSession && mentees.length
-    ? Number((mentees.reduce((sum, item) => sum + Number(item.cgpa || 0), 0) / mentees.length).toFixed(2))
-    : null;
-  const fallbackBacklogStudents = realSession ? null : mentees.filter((item) => Number(item.backlogs || 0) > 0).length;
-  const averageCgpa = realSession ? summary.averageCgpa : (summary.averageCgpa ?? fallbackAverageCgpa);
-  const backlogStudents = realSession ? (summary.backlogStudents ?? "—") : (summary.backlogStudents ?? fallbackBacklogStudents);
+  const pendingApprovalsCount = realSession ? (summary.pendingApprovals ?? "—") : "—";
+  const pendingTasksCount = realSession ? (summary.pendingTasks ?? "—") : "—";
+  const activeNoticesCount = realSession ? (summary.notices ?? "—") : "—";
+  const averageCgpa = realSession ? (summary.averageCgpa ?? "—") : "—";
+  const backlogStudents = realSession ? (summary.backlogStudents ?? "—") : "—";
   const todayFormatted = new Date().toLocaleDateString("en-IN", {
     weekday: "long",
     day: "numeric",
@@ -232,7 +227,7 @@ export function DashboardPage() {
           [Building2, "Active Classes", summary.classes || "—", "College-wide", "/classes", "primary"],
           [ClipboardCheck, "Attendance Sessions", summary.attendanceSessions || "—", "College-wide activity", "/attendance", "primary"],
           [ClipboardCheck, "Attendance Rate", summary.attendanceRate == null ? "—" : String(summary.attendanceRate) + "%", "", "/attendance", "success"],
-          [CalendarHeart, "Upcoming Events", (realSession ? "Unavailable" : `${events.length} Active`), (realSession ? "Event service not connected" : `${registeredEvents.size} registered`), "/events", "success"],
+          [CalendarHeart, "Upcoming Events", (realSession ? "Unavailable" : "—"), (realSession ? "Event service not connected" : "Institutional data unavailable"), "/events", "success"],
           [Bell, "Unread Notices", unreadCount, "Official circulars", "/notices", "accent"],
         ],
       };
@@ -261,13 +256,13 @@ export function DashboardPage() {
       scope: `${student.dept || student.branch || "Academic Profile"} · ${student.year || "Current Year"}`,
       heroActions: [["Today's Classes", "/timetable"], [`${activeNoticesCount} Active Notices`, "/notices"]],
       cards: [
-        [ClipboardCheck, "Attendance", student.attendance || "81.4%", "Current academic attendance", "/attendance", "primary"],
-        [Award, "Cumulative CGPA", student.cgpa || "8.64", "Academic performance", "/examinations", "success"],
-        [GraduationCap, "Earned Credits", "112 / 160", "Semester progress", "/examinations", "primary"],
-        [Briefcase, "Placement Rate", placementStats.placementRate, `Highest ${placementStats.highestPackage}`, "/placements", "accent"],
+        [ClipboardCheck, "Attendance", student.attendance || "—", "Current academic attendance", "/attendance", "primary"],
+        [Award, "Cumulative CGPA", student.cgpa || "—", "Academic performance", "/examinations", "success"],
+        [GraduationCap, "Earned Credits", "—", "Semester progress", "/examinations", "primary"],
+        [Briefcase, "Placement Rate", "—", "Verified placement data unavailable", "/placements", "accent"],
       ],
       secondary: [
-        [CalendarHeart, "Upcoming Events", `${events.length} Active`, `${registeredEvents.size} registered`, "/events", "success"],
+        [CalendarHeart, "Upcoming Events", "—", "Institutional data unavailable", "/events", "success"],
         [Bell, "Unread Notices", unreadCount, "Official circulars", "/notices", "warning"],
         [BookOpen, "Academics", "View", "Courses & syllabus", "/academics", "primary"],
         [LifeBuoy, "Support", "Open", "Feedback & grievances", "/feedback", "accent"],
@@ -275,7 +270,7 @@ export function DashboardPage() {
     };
   }, [userRole, student, activeProfile, scopeMeta, summary, facultyClassesList.length, mentees.length, pendingApprovalsCount, pendingTasksCount, unreadCount, registeredEvents.size, activeNoticesCount, averageCgpa, backlogStudents]);
 
-  const chartData = realSession ? [] : (isCollegeWide ? departmentStrength : attendanceTrend);
+  const chartData = realSession ? (isCollegeWide ? departmentStrength : attendanceTrend) : [];
 
   if (realSession && userRole === "HOD") {
     const attendanceTrend = Array.isArray(summary.attendanceTrend) ? summary.attendanceTrend : [];
@@ -390,7 +385,7 @@ export function DashboardPage() {
           </div>
         </section>
         {summaryError && <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning-foreground">Your faculty metrics could not be loaded. Please check the connection or contact the ERP administrator.</div>}
-        {!realSession && <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">Sign in with a live faculty account to load your assigned classes and verified academic records. No sample institutional totals are displayed here.</div>}
+        {!realSession && <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">Sign in with a live faculty account to load your assigned classes and verified academic records. No institutional totals are displayed without a live staff session.</div>}
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {metrics.map(([icon, label, value, detail, href, tone]) => (
             <MetricCard key={label} icon={icon} label={label} value={summaryLoading ? "…" : (value ?? "—")} detail={detail} onClick={() => navigate(href)} tone={tone} />
@@ -603,7 +598,7 @@ export function DashboardPage() {
         </section>
       ) : (
         <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <Card><CardHeader className="flex-row items-center justify-between pb-3"><div><CardTitle>Today's Schedule</CardTitle><p className="text-xs text-muted-foreground">Your current timetable</p></div><button onClick={() => navigate("/timetable")} className="flex items-center gap-1 text-xs font-medium text-primary hover:underline">Full timetable <ArrowRight className="size-3.5" /></button></CardHeader><CardContent className="space-y-2.5">{realSession ? <p className="py-4 text-xs text-muted-foreground">Open the timetable module to load the institutional schedule. Sample timetable entries are hidden in live sessions.</p> : timetable.slice(0, 5).map((item, idx) => <button key={idx} onClick={() => navigate("/timetable")} className="flex w-full min-w-0 items-center justify-between gap-3 rounded-lg border border-border p-3 text-left hover:bg-muted/50"><div className="flex min-w-0 items-center gap-3"><span className="shrink-0 font-mono text-xs font-semibold text-muted-foreground">{item.time}</span><div className="min-w-0"><p className="truncate text-sm font-semibold">{item.subject}</p><p className="truncate text-xs text-muted-foreground">{item.faculty} · {item.room}</p></div></div><Badge variant={item.type === "Lab" ? "accent" : "secondary"}>{item.type}</Badge></button>)}</CardContent></Card>
+          <Card><CardHeader className="flex-row items-center justify-between pb-3"><div><CardTitle>Today's Schedule</CardTitle><p className="text-xs text-muted-foreground">Your current timetable</p></div><button onClick={() => navigate("/timetable")} className="flex items-center gap-1 text-xs font-medium text-primary hover:underline">Full timetable <ArrowRight className="size-3.5" /></button></CardHeader><CardContent className="space-y-2.5">{realSession ? <p className="py-4 text-xs text-muted-foreground">Open the timetable module to load the institutional schedule.</p> : timetable.slice(0, 5).map((item, idx) => <button key={idx} onClick={() => navigate("/timetable")} className="flex w-full min-w-0 items-center justify-between gap-3 rounded-lg border border-border p-3 text-left hover:bg-muted/50"><div className="flex min-w-0 items-center gap-3"><span className="shrink-0 font-mono text-xs font-semibold text-muted-foreground">{item.time}</span><div className="min-w-0"><p className="truncate text-sm font-semibold">{item.subject}</p><p className="truncate text-xs text-muted-foreground">{item.faculty} · {item.room}</p></div></div><Badge variant={item.type === "Lab" ? "accent" : "secondary"}>{item.type}</Badge></button>)}</CardContent></Card>
           <Card><CardHeader className="flex-row items-center justify-between pb-3"><div><CardTitle>Recent Notices</CardTitle><p className="text-xs text-muted-foreground">Official circulars & alerts</p></div><button onClick={() => navigate("/notices")} className="flex items-center gap-1 text-xs font-medium text-primary hover:underline">View all <ArrowRight className="size-3.5" /></button></CardHeader><CardContent className="space-y-3">{dashboardNotices.slice(0, 5).map((notice) => <button key={notice.id} onClick={() => navigate("/notices")} className="block w-full border-b border-border pb-2.5 text-left last:border-0 last:pb-0"><div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span className={`font-semibold ${noticeCategoryColor[notice.category]}`}>{notice.category}</span><span className="text-muted-foreground">{notice.date}</span></div><p className="mt-1 line-clamp-2 text-xs font-medium text-foreground">{notice.title}</p></button>)}</CardContent></Card>
         </section>
       )}

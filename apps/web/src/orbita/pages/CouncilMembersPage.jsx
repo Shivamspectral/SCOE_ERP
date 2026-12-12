@@ -18,7 +18,7 @@ import {
 import { Breadcrumb } from "../components/Breadcrumb";
 import { Card, CardHeader, CardTitle, CardContent } from "../components/Card";
 import { Badge } from "../components/Badge";
-import { councilMembers as initialMembers, college } from "../data/portalData";
+import { college } from "../data/portalData";
 import { usePortal } from "../context/PortalContext";
 
 export function CouncilMembersPage() {
@@ -40,14 +40,7 @@ export function CouncilMembersPage() {
     "Advisory Board",
   ];
 
-  const filteredMembers = initialMembers.filter((m) => {
-    const matchComm = selectedCommittee === "All" || m.committee === selectedCommittee;
-    const matchSearch =
-      m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      m.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      m.branch.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchComm && matchSearch;
-  });
+  const filteredMembers = [];
 
   const handleSendMessage = (e) => {
     e.preventDefault();
@@ -60,7 +53,7 @@ export function CouncilMembersPage() {
     });
   };
 
-  if (liveSession) return <div className="space-y-6"><Breadcrumb title="Student Council & Committees" subtitle="Institutional committee directory" /><p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">The institutional council directory, committee assignments and messaging service are not connected. Sample members and contact details are hidden.</p></div>;
+  if (liveSession) return <div className="space-y-6"><Breadcrumb title="Student Council & Committees" subtitle="Institutional committee directory" /><p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">The institutional council directory, committee assignments and messaging service are not connected. No institutional committee records are currently available.</p></div>;
 
   return (
     <div className="space-y-6 animate-fade-in-up">

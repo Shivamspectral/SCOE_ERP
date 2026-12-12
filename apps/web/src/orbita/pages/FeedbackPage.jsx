@@ -23,7 +23,7 @@ import { usePortal } from "../context/PortalContext";
 import { college } from "../data/portalData";
 
 export function FeedbackPage() {
-  const { feedbackList, addFeedbackTicket, toast, backendConfigured, isAuthenticated, session } = usePortal();
+  const { toast, backendConfigured, isAuthenticated, session } = usePortal();
   const liveSession = Boolean(backendConfigured && isAuthenticated && session?.access_token);
 
   // Form State
@@ -35,7 +35,6 @@ export function FeedbackPage() {
     description: "",
     anonymous: false,
   });
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Filter & Search state
   const [statusFilter, setStatusFilter] = useState("All");
@@ -55,41 +54,14 @@ export function FeedbackPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (liveSession) {
-      toast({ title: "Grievance submission unavailable", description: "The grievance service is not connected to the institutional backend. Your message was not submitted or stored.", variant: "info" });
-      return;
-    }
-    if (!formData.title.trim() || !formData.description.trim()) {
-      toast({
-        title: "Incomplete Form",
-        description: "Please enter both a title and description for your grievance.",
-        variant: "warning",
-      });
-      return;
-    }
-
-    setIsSubmitting(true);
-    setTimeout(() => {
-      const newTicket = addFeedbackTicket(formData);
-      setIsSubmitting(false);
-      setFormData({
-        title: "",
-        category: "Infrastructure & Labs",
-        urgency: "Medium",
-        location: "",
-        description: "",
-        anonymous: false,
-      });
-
-      toast({
-        title: `Grievance Lodged #${newTicket.id}`,
-        description: `Your complaint has been assigned to the Student Council Welfare Cell. Tracking active.`,
-        variant: "success",
-      });
-    }, 700);
+    toast({
+      title: "Feedback service unavailable",
+      description: "This page is not connected to the institutional feedback system yet. Your message has not been submitted or stored.",
+      variant: "error",
+    });
   };
 
-  const displayedTickets = liveSession ? [] : feedbackList;
+  const displayedTickets = [];
   const filteredTickets = displayedTickets.filter((ticket) => {
     const matchStatus = statusFilter === "All" || ticket.status === statusFilter;
     const matchSearch =
@@ -115,7 +87,7 @@ export function FeedbackPage() {
         actions={
           <div className="flex items-center gap-2">
             <span className="rounded-lg bg-success/15 px-3 py-1.5 text-xs font-semibold text-success border border-success/20">
-              Guaranteed Response in 48 Hrs
+              Service connection pending
             </span>
           </div>
         }
@@ -131,7 +103,7 @@ export function FeedbackPage() {
                 <CardTitle>Lodge New Complaint / Suggestion</CardTitle>
               </div>
               <p className="text-xs text-muted-foreground">
-                All tickets are reviewed by the Student Welfare Committee and Dean Academics.
+                Feedback submission is not yet connected to the institutional system.
               </p>
             </CardHeader>
             <CardContent>
@@ -247,17 +219,10 @@ export function FeedbackPage() {
                 {/* Submit button */}
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled
                   className="w-full flex items-center justify-center gap-2 rounded-lg bg-primary py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 disabled:opacity-70 mt-2"
                 >
-                  {isSubmitting ? (
-                    <span>Submitting ticket…</span>
-                  ) : (
-                    <>
-                      <Send className="size-3.5" />
-                      <span>Register Grievance Ticket</span>
-                    </>
-                  )}
+                  <><Send className="size-3.5" /><span>Submission unavailable</span></>
                 </button>
               </form>
             </CardContent>
@@ -270,7 +235,7 @@ export function FeedbackPage() {
               Council Resolution Guarantee
             </p>
             <p className="text-[11px] leading-relaxed">
-              Every complaint is logged with an immutable ticket ID. If unresolved within 5 working days, it automatically escalates to the Principal & Management Committee.
+              No ticket will be created or routed until the institutional feedback service is connected.
             </p>
           </div>
         </div>

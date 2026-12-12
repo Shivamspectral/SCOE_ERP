@@ -15,11 +15,9 @@ import { reportsApi } from "../lib/api";
 import { Breadcrumb } from "../components/Breadcrumb";
 
 export function ReportsPage() {
-  const { reportsList, toast, backendConfigured, isAuthenticated, session } = usePortal();
+  const { toast, backendConfigured, isAuthenticated, session } = usePortal();
   const liveMode = Boolean(backendConfigured && isAuthenticated && session?.access_token);
-  // Reports API generation/download is not implemented on the server yet. Never
-  // present the demo catalog as institutional reports in a live session.
-  const displayedReports = liveMode ? [] : reportsList;
+  const displayedReports = [];
   const [liveReportKind, setLiveReportKind] = useState("overview");
   const [liveFrom, setLiveFrom] = useState("");
   const [liveTo, setLiveTo] = useState("");
@@ -111,7 +109,7 @@ export function ReportsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `report-metadata-${String(r.id || "preview").replace(/[^a-zA-Z0-9_-]/g, "")}.csv`;
+    link.download = `report-metadata-${String(r.id || "report").replace(/[^a-zA-Z0-9_-]/g, "")}.csv`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -180,7 +178,7 @@ export function ReportsPage() {
 
       {liveMode && (
         <div className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-          Institutional report generation and file delivery are not connected yet. Demo report entries are hidden in this signed-in session to avoid confusing sample metadata with official college records.
+          Sign in with an authenticated staff account to generate institutional reports.
         </div>
       )}
 
@@ -188,7 +186,7 @@ export function ReportsPage() {
       <div className="space-y-3.5">
         {filteredReports.length === 0 && (
           <div className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-            {liveMode ? "No institutional reports are available from the connected report service yet." : "No sample reports match your filters."}
+            {liveMode ? "No institutional reports are available from the connected report service yet." : "No institutional reports match your filters."}
           </div>
         )}
         {filteredReports.map((r) => (
@@ -285,7 +283,7 @@ export function ReportsPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Audit Document Format:</span>
-                  <span className="font-semibold text-foreground">No official file attached in this preview</span>
+                  <span className="font-semibold text-foreground">No official file attached</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Internal Downloads:</span>

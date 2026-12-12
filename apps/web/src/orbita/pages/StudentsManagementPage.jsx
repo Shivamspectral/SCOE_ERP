@@ -309,17 +309,17 @@ export function StudentsManagementPage() {
                 </button>
                 <button
                   onClick={() => toast({
-                    title: liveSession ? "Progress card unavailable" : "Preview only",
+                    title: "Progress card unavailable",
                     description: liveSession
                       ? "Official progress-card generation and guardian messaging are not connected. No card was generated or message sent."
-                      : "This preview does not generate a progress card or send parent communications.",
+                      : "Progress-card generation and guardian messaging are not connected.",
                     variant: "info",
                   })}
                   disabled={liveSession}
                   className="rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
-                  title={liveSession ? "Progress-card generation and guardian messaging are not connected" : "Preview only"}
+                  title={"Progress-card generation and guardian messaging are not connected"}
                 >
-                  {liveSession ? "Progress Card Unavailable" : "Preview Progress Card"}
+                  Progress Card Unavailable
                 </button>
               </div>
             </div>

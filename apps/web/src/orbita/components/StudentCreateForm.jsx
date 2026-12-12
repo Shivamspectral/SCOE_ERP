@@ -11,25 +11,19 @@ export function StudentCreateForm({ departments = [], defaultDepartmentId = "", 
       toast({ title: "Required fields missing", description: "Enter the student name, roll number and department.", variant: "warning" });
       return;
     }
+    if (!liveMode) {
+      toast({ title: "Student service unavailable", description: "A live authenticated staff session is required to create student records.", variant: "error" });
+      return;
+    }
     setSaving(true);
     try {
-      const record = liveMode
-        ? await studentsApi.create({
-            fullName: form.fullName.trim(),
-            rollNumber: form.rollNumber.trim(),
-            registrationNumber: form.registrationNumber.trim() || undefined,
-            email: form.email.trim() || undefined,
-            departmentId: form.departmentId,
-          })
-        : {
-            id: "preview-student-" + Date.now(),
-            full_name: form.fullName.trim(),
-            roll_number: form.rollNumber.trim(),
-            registration_number: form.registrationNumber.trim(),
-            email: form.email.trim(),
-            department_id: form.departmentId,
-            status: "active",
-          };
+      const record = await studentsApi.create({
+        fullName: form.fullName.trim(),
+        rollNumber: form.rollNumber.trim(),
+        registrationNumber: form.registrationNumber.trim() || undefined,
+        email: form.email.trim() || undefined,
+        departmentId: form.departmentId,
+      });
       const departmentName = departments.find((department) => department.id === record.department_id)?.name || "";
       const name = record.full_name || form.fullName.trim();
       onCreated({
@@ -48,9 +42,9 @@ export function StudentCreateForm({ departments = [], defaultDepartmentId = "", 
         avatar: name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase(),
       });
       toast({
-        title: liveMode ? "Student record created" : "Preview record created",
-        description: liveMode ? "The student record was saved to the institutional database." : "This record exists only in the current preview session.",
-        variant: liveMode ? "success" : "info",
+        title: "Student record created",
+        description: "The student record was saved to the institutional database.",
+        variant: "success",
       });
       onClose();
     } catch (error) {
@@ -86,7 +80,7 @@ export function StudentCreateForm({ departments = [], defaultDepartmentId = "", 
           </select>
         </label>
         <div className="flex items-end gap-2">
-          <button type="submit" disabled={saving} className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{saving ? "Saving…" : "Save Student"}</button>
+          <button type="submit" disabled={saving || !liveMode} className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{saving ? "Saving…" : "Save Student"}</button>
           <button type="button" onClick={onClose} className="h-10 rounded-lg border border-border px-4 text-sm font-medium text-foreground">Cancel</button>
         </div>
       </form>

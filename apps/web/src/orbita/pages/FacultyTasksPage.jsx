@@ -22,7 +22,7 @@ const toLocalDateValue = (date) => {
 };
 
 export function FacultyTasksPage() {
-  const { tasks, toggleTask, addTask, deleteTask, toast, backendConfigured, isAuthenticated, session, departments, activeProfile } = usePortal();
+  const { toast, backendConfigured, isAuthenticated, session, departments, activeProfile } = usePortal();
   const liveSession = Boolean(backendConfigured && isAuthenticated && session?.access_token);
 
   const [activeTab, setActiveTab] = useState("All");
@@ -80,7 +80,7 @@ export function FacultyTasksPage() {
     return () => { cancelled = true; };
   }, [liveSession, session?.access_token]);
 
-  const displayedTasks = liveSession ? liveTasks : tasks;
+  const displayedTasks = liveSession ? liveTasks : [];
   const filteredTasks = displayedTasks.filter((t) => {
     if (activeTab === "Pending") return !t.completed;
     if (activeTab === "Completed") return t.completed;
@@ -93,6 +93,10 @@ export function FacultyTasksPage() {
 
   const handleCreateTask = async (e) => {
     e.preventDefault();
+    if (!liveSession) {
+      toast({ title: "Task service unavailable", description: "A live authenticated staff session is required to manage tasks.", variant: "error" });
+      return;
+    }
     if (!taskTitle.trim()) {
       toast({
         title: "Task Title Required",
@@ -125,24 +129,19 @@ export function FacultyTasksPage() {
         toast({ title: "Task creation failed", description: error?.message || "The task was not saved.", variant: "error" });
         return;
       }
-    } else {
-      addTask({ title: taskTitle, priority: taskPriority, dueDate: taskDueDate, category: taskCategory });
     }
 
     setTaskTitle("");
     setAddModalOpen(false);
     toast({
-      title: liveSession ? "Task saved" : "Preview task created",
-      description: liveSession ? "Saved " + taskTitle + " to the institutional task list." : "Added " + taskTitle + " locally. This preview task is not persisted.",
-      variant: liveSession ? "success" : "info",
+      title: "Task saved",
+      description: "Saved " + taskTitle + " to the institutional task list.",
+      variant: "success",
     });
   };
 
   const handleToggleTask = async (task) => {
-    if (!liveSession) {
-      toggleTask(task.id);
-      return;
-    }
+    if (!liveSession) return;
     try {
       const updated = await tasksApi.update(task.id, { status: task.completed ? "draft" : "completed" });
       setLiveTasks((previous) => previous.map((item) => item.id === task.id ? mapLiveTask(updated) : item));
@@ -153,22 +152,14 @@ export function FacultyTasksPage() {
   };
 
   const handleDelete = async (id, title) => {
-    if (liveSession) {
-      try {
-        await tasksApi.cancel(id);
-        setLiveTasks((previous) => previous.filter((item) => item.id !== id));
-        toast({ title: "Task cancelled", description: title + " was hidden from the active list. The institutional record was retained.", variant: "info" });
-      } catch (error) {
-        toast({ title: "Task cancellation failed", description: error?.message || "The task was not cancelled.", variant: "error" });
-      }
-      return;
+    if (!liveSession) return;
+    try {
+      await tasksApi.cancel(id);
+      setLiveTasks((previous) => previous.filter((item) => item.id !== id));
+      toast({ title: "Task cancelled", description: title + " was hidden from the active list. The institutional record was retained.", variant: "info" });
+    } catch (error) {
+      toast({ title: "Task cancellation failed", description: error?.message || "The task was not cancelled.", variant: "error" });
     }
-    deleteTask(id);
-    toast({
-      title: "Task Deleted",
-      description: `Removed "${title}".`,
-      variant: "info",
-    });
   };
 
   return (
@@ -191,7 +182,7 @@ export function FacultyTasksPage() {
         </div>
 
         <button
-          onClick={() => setAddModalOpen(true)}
+          onClick={() => setAddModalOpen(true)} disabled={!liveSession}
           className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors"
         >
           <Plus className="size-4" />
@@ -199,32 +190,32 @@ export function FacultyTasksPage() {
         </button>
       </div>
 
-      <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-foreground" role="status"><strong>{liveSession ? "Institutional task list." : "Demo preview only."}</strong> {liveSession ? "Tasks are stored in the institutional workspace. Cancelling a task hides it from the active list but retains its record." : "Tasks are local preview data and are not persisted."}</div>
+      <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-foreground" role="status">{liveSession ? "Tasks are stored in the institutional workspace. Cancelling a task hides it from the active list but retains its record." : "Sign in with an authenticated staff account to load and manage institutional tasks."}</div>
 
       {/* Metrics Row */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="rounded-xl border border-border bg-card p-4">
           <span className="text-xs text-muted-foreground">Total Action Items</span>
           <span className="mt-1 block font-display text-2xl font-bold text-foreground">
-            {liveSession && (!tasksLoaded || taskLoadFailed) ? "—" : liveSession ? displayedTasks.length : tasks.length}
+            {!liveSession || !tasksLoaded || taskLoadFailed ? "—" : displayedTasks.length}
           </span>
         </div>
         <div className="rounded-xl border border-warning/30 bg-warning/10 p-4">
           <span className="text-xs text-warning-foreground font-medium">Pending Tasks</span>
           <span className="mt-1 block font-display text-2xl font-bold text-warning-foreground">
-            {liveSession && (!tasksLoaded || taskLoadFailed) ? "—" : pendingCount}
+            {!liveSession || !tasksLoaded || taskLoadFailed ? "—" : pendingCount}
           </span>
         </div>
         <div className="rounded-xl border border-success/30 bg-success/10 p-4">
           <span className="text-xs text-success font-medium">Completed</span>
           <span className="mt-1 block font-display text-2xl font-bold text-success">
-            {liveSession && (!tasksLoaded || taskLoadFailed) ? "—" : completedCount}
+            {!liveSession || !tasksLoaded || taskLoadFailed ? "—" : completedCount}
           </span>
         </div>
         <div className="rounded-xl border border-primary/30 bg-primary/10 p-4">
           <span className="text-xs text-primary font-medium">Completion Rate</span>
           <span className="mt-1 block font-display text-2xl font-bold text-primary">
-            {liveSession && (!tasksLoaded || taskLoadFailed) ? "—" : liveSession ? Math.round((completedCount / (displayedTasks.length || 1)) * 100) + "%" : Math.round((completedCount / (tasks.length || 1)) * 100) + "%"}
+            {!liveSession || !tasksLoaded || taskLoadFailed ? "—" : Math.round((completedCount / (displayedTasks.length || 1)) * 100) + "%"}
           </span>
         </div>
       </div>
@@ -261,7 +252,7 @@ export function FacultyTasksPage() {
         {tasksLoading ? (
           <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Loading institutional tasks…</div>
         ) : taskLoadFailed ? (
-          <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Tasks could not be loaded. The list is not showing sample records.</div>
+          <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Tasks could not be loaded. Please refresh or contact the ERP administrator.</div>
         ) : filteredTasks.length === 0 ? (
           <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
             No tasks found in this view.
