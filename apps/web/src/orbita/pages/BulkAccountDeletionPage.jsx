@@ -49,6 +49,14 @@ export function BulkAccountDeletionPage() {
 
   const allowed = ["Principal", "Super Admin", "Administrator"].includes(userRole);
   const previewRows = useMemo(() => previewData?.results?.slice(0, 100) ?? [], [previewData]);
+  const departmentSummary = useMemo(() => {
+    const counts = new Map();
+    for (const item of previewData?.results ?? []) {
+      const department = item.department || "Unassigned";
+      counts.set(department, (counts.get(department) || 0) + 1);
+    }
+    return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [previewData]);
   const canDelete = Boolean(previewData && previewData.matched > 0 &&
     previewData.unmatched === 0 && previewData.ambiguous === 0 && previewData.duplicates === 0);
   const expectedConfirmation = previewData ? `DELETE ${previewData.matched} ACCOUNTS` : "";
@@ -192,13 +200,24 @@ export function BulkAccountDeletionPage() {
         <div><h2 className="font-semibold">2. Review before deletion</h2><p className="mt-1 text-sm text-muted-foreground">Showing up to 100 rows. All rows must match exactly before deletion is enabled.</p></div>
         <span className="text-xs font-medium text-muted-foreground">{canDelete ? "All rows verified" : "Resolve every row first"}</span>
       </div>
+      {departmentSummary.length > 0 && <div className="border-b border-border p-5">
+        <h3 className="font-semibold">Department breakdown</h3>
+        <p className="mt-1 text-sm text-muted-foreground">Accounts in this batch, grouped by their department.</p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {departmentSummary.map(([department, count]) => <div key={department} className="flex items-center justify-between rounded-lg border border-border bg-muted/20 px-3 py-2">
+            <span className="text-sm font-medium">{department}</span>
+            <span className="text-sm tabular-nums text-muted-foreground">{count}</span>
+          </div>)}
+        </div>
+      </div>}
       <div className="max-h-[28rem] overflow-auto">
         <table className="w-full text-left text-sm">
-          <thead className="sticky top-0 bg-muted text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="px-4 py-3">CSV row</th><th className="px-4 py-3">Name</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Role(s)</th><th className="px-4 py-3">Match</th></tr></thead>
+          <thead className="sticky top-0 bg-muted text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="px-4 py-3">CSV row</th><th className="px-4 py-3">Name</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Department</th><th className="px-4 py-3">Role(s)</th><th className="px-4 py-3">Match</th></tr></thead>
           <tbody>{previewRows.map((item) => <tr key={item.row} className="border-t border-border">
             <td className="px-4 py-3">{item.row}</td>
             <td className="px-4 py-3 font-medium">{item.full_name || "—"}</td>
             <td className="px-4 py-3">{item.email || "—"}</td>
+            <td className="px-4 py-3">{item.department || "Unassigned"}</td>
             <td className="px-4 py-3">{item.roles?.join(", ") || "No active role"}</td>
             <td className="px-4 py-3">{item.status === "matched" ? <span className="text-emerald-600">Matched</span> : <span className="text-amber-600">{item.status}: {item.error}</span>}</td>
           </tr>)}</tbody>
