@@ -73,7 +73,7 @@ function MetricCard({ icon: Icon, label, value, detail, onClick, tone = "primary
       <div className="min-w-0">
         <p className="text-[11px] font-medium leading-tight text-muted-foreground sm:text-xs">{label}</p>
         <p className="font-display text-base font-bold text-foreground sm:text-xl">{value}</p>
-        <p className="truncate text-[11px] text-muted-foreground sm:text-xs">{detail}</p>
+        {detail ? <p className="truncate text-[11px] text-muted-foreground sm:text-xs">{detail}</p> : null}
       </div>
     </button>
   );
@@ -446,11 +446,10 @@ export function DashboardPage() {
 
   if (realSession) {
     const liveMetrics = [
-      [Users, "Active staff", summary.faculty, "Active role assignments", "/faculty", "success"],
-      [GraduationCap, "Active students", summary.students, "Staff-managed roster", "/students", "primary"],
-      [Building2, "Departments", summary.departments, "Visible within your access scope", "/departments", "accent"],
-      [ClipboardCheck, "Pending approvals", summary.pendingApprovals, "Workflow queue", "/approvals", "warning"],
-      [CalendarHeart, "Attendance rate", summary.attendanceRate == null ? "—" : `${summary.attendanceRate}%`, "Recorded attendance entries", "/classes", "success"],
+      [Users, "Active staff", summary.faculty, null, "/faculty", "success"],
+      [GraduationCap, "Active students", summary.students, null, "/students", "primary"],
+      [Building2, "Departments", summary.departments, null, "/departments", "accent"],
+      [ClipboardCheck, "Pending approvals", summary.pendingApprovals, null, "/approvals", "warning"],
     ];
     const liveDepartmentStrength = Array.isArray(summary.departmentStrength) ? summary.departmentStrength : [];
     const maxDepartmentStrength = Math.max(1, ...liveDepartmentStrength.map((item) => Number(item.students || 0)));
