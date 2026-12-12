@@ -488,26 +488,6 @@ export function DashboardPage() {
             <MetricCard key={label} icon={icon} label={label} value={summaryLoading ? "…" : (value ?? "—")} detail={detail} onClick={() => navigate(href)} tone={tone} />
           ))}
         </section>
-        {isCollegeWide && (
-          <section className="space-y-3">
-            <div>
-              <h2 className="font-display text-lg font-bold text-foreground">Operations & Governance</h2>
-              <p className="text-xs text-muted-foreground">Operational activity and institutional workflows</p>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {[
-                [CalendarHeart, "Active Classes", summary.classes, "Current class records", "/classes", "primary"],
-                [Bell, "Published Circulars", summary.notices ?? activeNoticesCount, "Published institutional notices", "/notices", "accent"],
-                [FileText, "Assignments", summary.assignments, "Recorded assignments", "/assignments", "success"],
-                [GraduationCap, "Published Exam Sessions", summary.examSessionsPublished, "Published examination sessions", "/exam-schedule", "primary"],
-                [ClipboardCheck, "Applications Under Review", summary.applicationsUnderReview, "Admission applications awaiting review", "/admission-applications", "warning"],
-                [BookOpen, "Open Admission Campaigns", summary.openAdmissionCampaigns, "Currently open admission cycles", "/admissions-campaigns", "accent"],
-              ].map(([icon, label, value, detail, href, tone]) => (
-                <MetricCard key={label} icon={icon} label={label} value={summaryLoading ? "…" : (value ?? "—")} detail={detail} onClick={() => navigate(href)} tone={tone} />
-              ))}
-            </div>
-          </section>
-        )}
         <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader className="flex-row items-center justify-between pb-3">
