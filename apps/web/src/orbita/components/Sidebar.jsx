@@ -295,7 +295,10 @@ export function Sidebar({ collapsed, mobileOpen, onClose }) {
       items: [
         { label: "Human Resources", href: "/hr", icon: Users, tooltip: "Staff records and employment" },
         ...(["Principal", "Vice-Principal", "Super Admin", "Coordinator"].includes(userRole) ? [{ label: "Finance & Fees", href: "/finance", icon: Wallet, tooltip: "Staff fee invoices and payment ledger" }] : []),
-        ...(["Principal", "Vice-Principal", "Super Admin"].includes(userRole) ? [{ label: "Bulk Staff Accounts", href: "/bulk-accounts", icon: KeyRound, tooltip: "Create staff accounts from CSV" }] : []),
+        ...(["Principal", "Vice-Principal", "Super Admin", "Administrator"].includes(userRole) ? [
+          { label: "Bulk Staff Accounts", href: "/bulk-accounts", icon: KeyRound, tooltip: "Create staff accounts from CSV" },
+          { label: "Bulk Account Deletion", href: "/bulk-account-deletion", icon: Shield, tooltip: "Review and permanently remove staff accounts in batches" },
+        ] : []),
         { label: "Assignments & Evaluation", href: "/assignments", icon: FileText, tooltip: "Department assignments, grading and evaluation" },
         { label: "Mentor-Mentee Oversight", href: "/mentoring", icon: Users, tooltip: "Department mentor assignments and student follow-ups" },
         { label: "Leave Management", href: "/leave", icon: CalendarDays, tooltip: "Staff leave requests and decisions" },
